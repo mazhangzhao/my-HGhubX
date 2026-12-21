@@ -1010,24 +1010,24 @@
     background: var(--dyn-video-s2, rgba(24, 22, 20, 0.88));
     color: var(--dyn-video-on, #f4f1eb);
     border: 0;
-    border-radius: var(--md-sys-shape-corner-small, 8px);
-  }
-
-  html.theme-md3 .ios-poster-flag.is-original {
-    background: var(--md-sys-color-tertiary-container, var(--p-tc, var(--p-pc)));
-    color: var(--md-sys-color-on-tertiary-container, var(--p-on-tc, var(--p-on-pc)));
-    border: 0;
+    border-radius: 999px;
   }
 
   html.theme-md3 .ios-poster-flag.is-hot {
-    background: var(--dyn-video-s2, rgba(24, 22, 20, 0.88));
-    color: var(--dyn-video-tertiary, var(--md-sys-color-tertiary, #ffcfef));
-    border: 1px solid var(--dyn-video-tertiary-border, rgba(255, 255, 255, 0.16));
+    background:#f04b4b;
+    color:#fff;
+    border: 0;
   }
 
   html.theme-md3 .ios-poster-flag.is-new {
-    background: var(--md-sys-color-secondary-container, var(--p-sec));
-    color: var(--md-sys-color-on-secondary-container, var(--p-on-sec));
+    background:#d4a017;
+    color:#fff;
+    border: 0;
+  }
+
+  html.theme-md3 .ios-poster-flag.is-original {
+    background:#9DE2CD;
+    color:#123c31;
     border: 0;
   }
 

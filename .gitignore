@@ -8,6 +8,8 @@ dist-ssr/
 dist-i18n-packs/
 .i18n-todo/
 test-results/
+dist-old-*/
+android-plugin-build-tmp/
 src-tauri/target/
 src-tauri/gen/
 # Android TV 临时覆盖配置（由 build-android-tv.mjs / tv.yml 生成）

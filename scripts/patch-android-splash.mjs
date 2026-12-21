@@ -367,6 +367,14 @@ if (existsSync(manifestPath)) {
         '    android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"',
         '    android:theme="@style/Theme.hghubx" />',
       ],
+      [
+        '<activity',
+        '    android:name=".SourceBrowserFetchActivity"',
+        '    android:exported="false"',
+        '    android:launchMode="singleTop"',
+        '    android:process=":source_browser_fetch"',
+        '    android:theme="@style/Theme.hghubx" />',
+      ],
     ];
     const existingFetchActivity = matches(
       updatedManifest,
@@ -446,6 +454,26 @@ if (existsSync(manifestPath)) {
       '    </intent-filter>',
       '</activity>',
     ];
+    const legacyImportProxyActivities = [
+      [
+        '<activity',
+        '    android:name=".SourceImportProxyActivity"',
+        '    android:exported="true"',
+        '    android:launchMode="singleTop"',
+        '    android:theme="@android:style/Theme.Translucent.NoTitleBar">',
+        '    <intent-filter>',
+        '        <action android:name="android.intent.action.VIEW" />',
+        '        <category android:name="android.intent.category.DEFAULT" />',
+        '        <data android:scheme="hghubx" />',
+        '    </intent-filter>',
+        '    <intent-filter>',
+        '        <action android:name="android.intent.action.SEND" />',
+        '        <category android:name="android.intent.category.DEFAULT" />',
+        '        <data android:mimeType="application/json" />',
+        '    </intent-filter>',
+        '</activity>',
+      ],
+    ];
     const existingImportProxy = matches(
       updatedManifest,
       /<activity\b[^>]*\sandroid:name\s*=\s*["'](?:\.|com\.hghubx\.app\.)SourceImportProxyActivity["'][^>]*>[\s\S]*?<\/activity\s*>/g,
@@ -456,6 +484,14 @@ if (existsSync(manifestPath)) {
       const at = closing[0].index;
       updatedManifest = updatedManifest.slice(0, at) + "    " +
         sourceImportProxyActivity.join("\n        ") + "\n    " + updatedManifest.slice(at);
+    } else if (existingImportProxy.length === 1 &&
+        legacyImportProxyActivities.some((legacy) =>
+          existingImportProxy[0][0].replace(/\s+/g, " ") === legacy.join(" ").replace(/\s+/g, " ")
+        )) {
+      const at = existingImportProxy[0].index;
+      updatedManifest = updatedManifest.slice(0, at) +
+        sourceImportProxyActivity.join("\n        ") +
+        updatedManifest.slice(at + existingImportProxy[0][0].length);
     } else if (existingImportProxy.length !== 1 ||
         existingImportProxy[0][0].replace(/\s+/g, " ") !== sourceImportProxyActivity.join(" ").replace(/\s+/g, " ")) {
       fail(manifestPath, "Android 外部导入中转 Activity 声明与预期范围不一致");
@@ -2015,6 +2051,7 @@ class MainActivity : TauriActivity() {
     "11f920df3c0474e9bd18be82512638d99979064d632524988850d600e46f11fb",
     "bf1efa1bb08c4b8496e364b781140cb921facb43f055ea49535e22732395f5cc",
     "b0862fc2b4d07302df59f560c7b56d725b91bb2bc02446b07074b923e9cf9c04",
+    "35b340c3c3faa0fcd288bcceef4a56f74791172230ff72363d49c14783393ca1",
   ]);
   if (![templateActivity, patchedActivity].some((expected) => normalize(expected) === normalized) &&
       !previousPatchedHashes.has(createHash("sha256").update(normalized).digest("hex"))) {

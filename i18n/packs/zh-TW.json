@@ -16,6 +16,8 @@
     "account.actionFailed": "操作失敗",
     "account.actionFailedPleaseRetry": "操作失敗，請重試",
     "account.allEps": "全 {0} 集",
+    "account.allEpsFinished": "共 {0} 集（已完結）",
+    "account.allEpsOngoing": "共 {0} 集（連載中）",
     "account.allWorksShown": "— 已展示全部作品 —",
     "account.any": "不限",
     "account.batchRemove": "批次移除",

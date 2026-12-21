@@ -577,6 +577,18 @@
     background-color: var(--md-sys-color-primary, var(--p-primary));
     pointer-events: none;
   }
+  .custom-tab {
+    min-height: 30px !important;
+    gap: 14px !important;
+  }
+  .custom-tab .ios-filter-pill:not(.ios-sort-pill)[aria-pressed="true"]::after {
+    width: 100%;
+    left: 0 !important;
+    right: 0 !important;
+  }
+  .custom-tab .ios-button.ios-filter-pill:not(.ios-sort-pill):not([data-card]) {
+    min-height: 45px !important;
+  }
 
   /* —— 6. Native MD3 Outlined Text Field & 56dp Search Bar —— */
   /* Specificity (0,4,1) outranks ios.css @media (pointer:fine) .ios-input:not(...):not(...):not(...) (0,4,0) */

@@ -77,7 +77,6 @@ const Feed = lazy(() => import("../features/feed/Feed"));
 const Search = lazy(() => import("../features/search/Search"));
 const RankPage = lazy(() => import("../features/search/Search").then(module => ({ default: module.RankPage })));
 const Category = lazy(() => import("../features/category/Category"));
-const ChannelPage = lazy(() => import("../features/category/Category").then(module => ({ default: module.ChannelPage })));
 const Profile = lazy(() => import("../features/account/Profile"));
 const SettingsPage = lazy(() => import("../features/settings/Settings"));
 const SourceQuickSwitcher = lazy(() => import("../features/settings/SourceQuickSwitcher"));
@@ -574,7 +573,7 @@ function StackPageContent({ page, onBack, wide, top, bottomInset, overlayOpen }:
         mode="context" active={top && !overlayOpen} bottomInset={bottomInset} onBack={onBack} />
     );
   }
-  if (page.kind === "channel") return <ChannelPage cate={page.cate} name={page.name} onBack={onBack} wide={wide} />;
+  if (page.kind === "channel") return <Category key={page.cate} wide={wide} active={top && !overlayOpen} />;
   if (page.kind === "ranks") return capabilities.catalog.rankings
     ? <RankPage active={top && !overlayOpen} onBack={onBack} wide={wide} /> : unsupported;
   if (page.kind === "settings") return <SettingsPage onBack={onBack} wide={wide} initialSection={page.section} />;
