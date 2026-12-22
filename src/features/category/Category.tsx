@@ -530,7 +530,12 @@ export default function Category({
     );
   }, [items, activeChannel?.kind, metricSort, metricDirection]);
 
+  /* 首屏内容是否就位：骨架空态不播放进场位移动画，避免骨架→卡片的布局跳变与位移叠加 */
+  const hasContent = sortedItems.length > 0;
+
   const tabRailRef = useRef<HTMLDivElement>(null);
+  /* 手势监听根节点：挂在不随分类重挂载的稳定容器上，避免内容层重建后原生 touchstart 监听器丢失 */
+  const paneHostRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const rail = tabRailRef.current;
     if (!rail) return;
@@ -539,11 +544,17 @@ export default function Category({
       active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
   }, [activeTab, tabs.length]);
+
+  const goTab = (index: number) => {
+    if (index === activeTabRef.current) return;
+    setActiveTab(index);
+    if (scroller.current) scroller.current.scrollTop = 0;
+  };
   const channelTabSwipe = useTabSwipe<HTMLDivElement>({
-    rootRef: scroller,
+    rootRef: paneHostRef,
     tabIndex: Math.max(0, activeTab),
     tabCount: tabs.length,
-    onTabChange: (index) => setActiveTab(index),
+    onTabChange: (index) => goTab(index),
   });
 
   const changeMetricSort = (
@@ -556,11 +567,7 @@ export default function Category({
     setMetricDirection(direction);
   };
 
-  const switchTab = (index: number) => {
-    if (index === activeTab) return;
-    setActiveTab(index);
-    if (scroller.current) scroller.current.scrollTop = 0;
-  };
+  const switchTab = (index: number) => goTab(index);
 
   const retryBlocked = () => {
     if (!block || block.busy || gate.first() !== block || !active) return;
@@ -730,7 +737,14 @@ export default function Category({
         </div>
       )}
 
+      <div
+        ref={paneHostRef}
+        className={`category-pane-host${activeSubEntry === "home" ? "" : " is-hidden"}`}
+      >
       {activeSubEntry === "home" && (
+        <div
+          className={`category-pane${hasContent ? " category-pane-enter" : ""}`}
+        >
         <div
           ref={scroller}
           {...channelTabSwipe}
@@ -740,7 +754,7 @@ export default function Category({
             paddingLeft: "15px",
             paddingRight: "15px",
           }}
-          className="flex-1 scroll-y pt-3.5 pb-8"
+          className="category-cover-surface flex-1 scroll-y pt-3.5 pb-8"
           aria-busy={loading}
         >
           {!paused && categoriesVerification && (
@@ -870,7 +884,9 @@ export default function Category({
               </div>
             )}
         </div>
+        </div>
       )}
+      </div>
 
       {activeSubEntry === "home" && (hasServerSorts || hasListSorts) && (
         <div className="shrink-0 px-4 pb-2 flex items-center gap-2">
