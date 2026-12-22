@@ -1291,7 +1291,6 @@ html[data-oled-guard="on"] .win-sidebar {
   .shimmer::after { animation: none; transition: none; }
   .shimmer::after { display: none; }
 }
-
 }
 
 @layer utilities {

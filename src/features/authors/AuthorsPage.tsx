@@ -18,7 +18,7 @@ import { asAuthor, loadAuthors, MAX_FOLLOWED_AUTHORS, subscribeAuthors, type Aut
 
 const AUTHORS_CHUNK_SIZE = 120;
 
-export function AuthorsPage({ onBack, wide }: { onBack: () => void; wide: boolean }) {
+export function AuthorsPage({ onBack, wide, embedded = false }: { onBack: () => void; wide: boolean; embedded?: boolean }) {
   const locale = useLocale();
   const { push } = useNavigationActions();
   const { follows, followSet } = useAccount();
@@ -168,6 +168,7 @@ export function AuthorsPage({ onBack, wide }: { onBack: () => void; wide: boolea
   useInplaceSearchShortcut(capabilities.search && !searching, () => setSearching(true), scrollRef);
 
   return <div className="ios-page absolute inset-0 bg-bg flex flex-col">
+    {!embedded && (
     <div className="ios-subpage-header shrink-0" style={{ paddingTop: "var(--sat, 0px)" }}>
       <div className="ios-subpage-bar">
         <Button aria-label={tr("common.back")} onClick={onBack} className="ios-nav-btn"><IBack size={20} /></Button>
@@ -184,6 +185,7 @@ export function AuthorsPage({ onBack, wide }: { onBack: () => void; wide: boolea
         )}
       </div>
     </div>
+    )}
     <div ref={scrollRef} className="flex-1 scroll-y pt-3.5 pb-8" aria-busy={loading}>
       {canAuthors && supported && authors?.length ? (
         <div className="mb-3.5">
