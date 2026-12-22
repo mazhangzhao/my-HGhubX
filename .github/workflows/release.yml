@@ -291,6 +291,7 @@ jobs:
           name: android-${{ matrix.abi }}
           path: artifacts/*
           if-no-files-found: error
+          retention-days: 90
 
   macos:
     name: macOS (arm64 + x86_64 dmg)
