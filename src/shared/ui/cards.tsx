@@ -127,7 +127,7 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
     <span className={`ios-poster-art${badge || hasCornerBadges ? " has-poster-badge" : ""}${hasScore ? " has-score-badge" : ""}${selectionMode ? " has-selection-badge" : ""}`}>
       <Img src={cover} fallbacks={coverFallbacks} sourceId={coverSourceId} alt="" eager={priority} fetchPriority={fetchPriority} adaptive coverRole={coverRole} />
       {hasCornerBadges ? (
-        <span className="ios-poster-badges">
+        <span className={`ios-poster-badges${cornerBadges!.length === 2 ? " is-paired" : ""}`}>
           {cornerBadges!.map((item) => (
             <span key={item.tone} className={`ios-poster-flag is-${item.tone}`}>{item.label}</span>
           ))}
@@ -165,6 +165,7 @@ function episodeTotal(v: VideoCard): number {
 
 function episodeStatusLabel(v: VideoCard): string {
   const total = episodeTotal(v);
+  if (!("is_finished" in v)) return total > 0 ? `${tr("account.allEps", total)}` : "";
   if (total <= 0) return tr(v.is_finished ? "account.completed" : "account.ongoing");
   return v.is_finished
     ? tr("account.allEpsFinished", total)
@@ -246,17 +247,15 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
     </div>;
   }
   const views = fmt(v.hot);
+  const badges = videoCornerBadges(v, locale);
   if (layout === "row") {
     const epLabel = episodeStatusLabel(v);
-    return <div className="ios-row-card-row">
-      <Button onClick={handleOpen} className="ios-poster ios-row-card-row-cover">
+    return <div className="ios-row-card-row" onClick={handleOpen} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpen(); } }}>
+      <Button onClick={handleOpen} className="ios-poster ios-row-card-row-cover" aria-label={tr("shared.plays", views)}>
         <span className="ios-poster-art">
           <Img src={v.cover} fallbacks={v.cover_fallbacks} eager={priority} adaptive />
-          {videoCornerBadges(v, locale)?.map((b) => (
-            <span key={b.tone} className={`ios-poster-flag is-${b.tone}`}>{b.label}</span>
-          ))}
-          <span className="ios-poster-progress">
-            <span className="ios-poster-views" aria-label={tr("shared.plays", views)}><IPlayF size={11} />{views}</span>
+          <span className="ios-poster-views">
+            <IPlayF size={11} />{views}
           </span>
         </span>
       </Button>
@@ -264,9 +263,10 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
         <strong className="ios-row-card-row-title">{v.title}</strong>
         <div className="ios-row-card-row-tags">
           {typeof v.score === "number" && v.score > 0 && <span className="ios-row-card-row-tag is-score">{v.score.toFixed(1)}分</span>}
+          {badges?.map((b) => <span key={b.tone} className={`ios-row-card-row-tag is-${b.tone}`}>{b.label}</span>)}
           {v.tags?.slice(0, 2).map((t) => <span key={t} className="ios-row-card-row-tag">{t}</span>)}
         </div>
-        <span className="ios-row-card-row-update">{epLabel}</span>
+        {epLabel && <span className="ios-row-card-row-update">{epLabel}</span>}
         {v.description && <span className="ios-row-card-row-intro">{v.description}</span>}
       </div>
     </div>;

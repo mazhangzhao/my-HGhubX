@@ -17,7 +17,7 @@ export type VideoCard = {
   like_count: number;
   collect_count: number;
   comment_count: number;
-  is_finished: boolean;
+  is_finished?: boolean;
   is_original: number;
   is_hot?: number | boolean;
   created_at?: string;
@@ -49,7 +49,7 @@ export type Detail = {
   interaction?: { collected: boolean; liked: boolean; liked_ep?: number };
   video_url?: string;
   video_url_hevc?: string;
-  is_finished: boolean;
+  is_finished?: boolean;
   is_original: number;
   video_type?: number;
   duration?: number;
@@ -167,7 +167,7 @@ export type RankItem = {
   score: number;
   cate_name: string;
   episode_count: number;
-  is_finished: boolean;
+  is_finished?: boolean;
   metric_label: string;
   metric_value: number;
   metrics: { collect: number; comment: number; like: number; play: number };

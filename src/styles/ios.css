@@ -179,6 +179,10 @@ html[data-cover-aspect="square"] .ios-image[data-cover-fit="contain"] .ios-image
 .ios-poster-badge.is-update { background:linear-gradient(135deg,#0284c7,#0ea5e9); color:#fff; border-color:rgb(255 255 255 / .36); font-weight:650; }
 .ios-poster-art.has-score-badge .ios-poster-badge { max-width:calc(100% - 76px); }
 .ios-poster-badges { position:absolute; z-index:2; top:9px; left:9px; display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:calc(100% - 18px); pointer-events:none; }
+.ios-poster-badges.is-paired { gap:0; overflow:hidden; }
+.ios-poster-badges.is-paired .ios-poster-flag { border-radius:0; }
+.ios-poster-badges.is-paired .ios-poster-flag:first-child { border-radius:999px 0 0 999px; }
+.ios-poster-badges.is-paired .ios-poster-flag:last-child { border-radius:0 999px 999px 0; }
 .ios-poster-art.has-score-badge .ios-poster-badges { max-width:calc(100% - 76px); }
 .ios-poster-art.has-selection-badge .ios-poster-badge,
 .ios-poster-art.has-selection-badge .ios-poster-badges { max-width:calc(100% - 48px); }
@@ -729,7 +733,7 @@ html.theme-light .ios-sort-menu button[aria-checked=true] { color:color-mix(in s
 
 /* 分类展开浮层：覆盖在列表上方，不挤占布局 */
 .category-expand-mask { position:fixed; inset:0; z-index:30; }
-.category-expand-grid { position:absolute; left:16px; right:16px; top:80%; z-index:40; margin-top:6px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px; border:1px solid var(--cat-line); border-radius:14px; background:var(--cat-bg); box-shadow:0 12px 32px rgba(0,0,0,.18); }
+.category-expand-grid { position:absolute; left:16px; right:16px; top:80%; z-index:40; margin-top:6px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px; max-height:50vh; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--cat-line); border-radius:14px; background:var(--cat-bg); box-shadow:0 12px 32px rgba(0,0,0,.18); }
 .category-expand-cell { min-height:34px; padding:6px 8px; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:10px; background:var(--cat-panel); color:var(--cat-muted); border:0; }
 .category-expand-cell[aria-pressed="true"] { background:linear-gradient(135deg,#ffd54f,#ffb300); color:#5a3800; font-weight:700; }
 
@@ -772,7 +776,8 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 
 /* 单列列表布局：横向条目，左封面右信息，参考 index.html .item */
 .ios-category-list { display:flex; flex-direction:column; gap:16px; }
-.ios-row-card-row { display:flex; gap:12px; align-items:stretch; padding:8px 0 16px 0; border-bottom:1px solid var(--cat-line); }
+.ios-row-card-row { display:flex; gap:12px; align-items:stretch; padding:8px 0 16px 0; border-bottom:1px solid var(--cat-line); cursor:pointer; }
+.ios-row-card-row:focus-visible { outline:2px solid var(--cat-gold); outline-offset:4px; }
 .ios-row-card-row:last-child { border-bottom:none; }
 .ios-row-card-row-cover { flex:none; width:96px; min-width:96px; }
 .ios-row-card-row-cover .ios-poster-art { aspect-ratio:3/4; border-radius:8px; }
@@ -781,6 +786,9 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 .ios-row-card-row-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .ios-row-card-row-tag { background:var(--cat-red); color:#fff; font-size:12px; line-height:1; padding:5px 8px; border-radius:5px; white-space:nowrap; }
 .ios-row-card-row-tag.is-score { background:var(--cat-red-deep); }
+.ios-row-card-row-tag.is-hot { background:var(--cat-red); color:#fff; }
+.ios-row-card-row-tag.is-new { background:var(--cat-gold); color:#fff; }
+.ios-row-card-row-tag.is-original { background:#9DE2CD; color:#123c31; }
 .ios-row-card-row-update { font-size:14px; color:#333; margin-top:8px; }
 .ios-row-card-row-intro { font-size:14px; color:#333; line-height:1.55; margin-top:4px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .ios-profile-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px 10px; }

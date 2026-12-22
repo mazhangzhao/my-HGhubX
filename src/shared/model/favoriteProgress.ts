@@ -41,7 +41,7 @@ export function resolveResumeTarget(
 export function formatWatchProgress(
   progress: WatchProgress | undefined,
   latestCount: number,
-  isFinished: boolean,
+  isFinished?: boolean,
 ): string | undefined {
   if (!progress) return undefined;
   if (isEpisodeFinished(progress)) {

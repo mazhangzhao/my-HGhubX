@@ -16,10 +16,8 @@ import {
   type CatalogPreview,
   type CatalogSort,
 } from "../../shared/api/api";
-import { cardIdentityKey } from "../../shared/api/cardKind";
 import { isSiteAccessError } from "../../shared/api/errorFormat";
 import type { Post, SourceCategory, VideoCard } from "../../shared/api/types";
-import { buildCardOpenPage } from "../../shared/model/cardOpen";
 import {
   useAccountScope,
   useNavigationActions,
@@ -533,6 +531,14 @@ export default function Category({
   }, [items, activeChannel?.kind, metricSort, metricDirection]);
 
   const tabRailRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const rail = tabRailRef.current;
+    if (!rail) return;
+    const active = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (active) {
+      active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [activeTab, tabs.length]);
   const channelTabSwipe = useTabSwipe<HTMLDivElement>({
     rootRef: scroller,
     tabIndex: Math.max(0, activeTab),
@@ -811,12 +817,19 @@ export default function Category({
               <div className="ios-category-list">
                 {(sortedItems as VideoCard[]).map((v, index) => (
                   <RowCard
-                    key={cardIdentityKey(v)}
+                    key={v.id}
                     v={v}
                     layout="row"
                     priority={index < 2}
                     onOpenVideo={(target) =>
-                      push(buildCardOpenPage(target, sortedItems as VideoCard[], activeChannel.label))
+                      push({
+                        kind: "feed",
+                        videoIds: (sortedItems as VideoCard[]).map((x) => x.id),
+                        index: (sortedItems as VideoCard[]).findIndex(
+                          (x) => x.id === target.id,
+                        ),
+                        title: activeChannel.label,
+                      })
                     }
                   />
                 ))}
@@ -827,7 +840,12 @@ export default function Category({
                 wide={wide}
                 scopeKey={activeChannel.id}
                 onOpen={(v, visible) =>
-                  push(buildCardOpenPage(v, visible, activeChannel.label))
+                  push({
+                    kind: "feed",
+                    videoIds: visible.map((x) => x.id),
+                    index: visible.findIndex((x) => x.id === v.id),
+                    title: activeChannel.label,
+                  })
                 }
               />
             ))}

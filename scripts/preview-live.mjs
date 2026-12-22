@@ -74,7 +74,7 @@ await page.addInitScript(() => {
 });
 
 await page.goto(base, { waitUntil: "load", timeout: 30000 });
-await page.waitForTimeout(2000);
+await page.waitForTimeout(6000);
 
 const probe = await page.evaluate(() => ({
   ua: navigator.userAgent,
