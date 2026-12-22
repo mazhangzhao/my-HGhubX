@@ -697,6 +697,10 @@ export default defineConfig(({ mode, command }) => {
     resolve: {
       alias: [
         {
+          find: "@tauri-apps/api/window",
+          replacement: fileURLToPath(new URL("./.web-stub/tauri-window.ts", import.meta.url)),
+        },
+        {
           find: "@edition-bootstrap",
           replacement: fileURLToPath(
             new URL(

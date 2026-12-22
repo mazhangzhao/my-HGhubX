@@ -6,7 +6,7 @@ import { useDesktopSurfaceIconSync } from "./shared/ui/brandMark";
 import "./index.css";
 import { installPlaybackPageEvents } from "./shared/diagnostics/playbackDiagnostics";
 import { installGlobalErrorListeners, scheduleBootDiagnostics } from "./shared/diagnostics/runtimeDiagnostics";
-import { hasAcceptedAgreement } from "./shared/storage/usageAgreement";
+import { hasAcceptedAgreement, USAGE_AGREEMENT_KEY, USAGE_AGREEMENT_VERSION } from "./shared/storage/usageAgreement";
 import { initLocale, useLocale } from "./shared/i18n";
 import { initDynamicColor } from "./shared/lib/dynamicColor";
 import { initSystemTheme } from "./shared/lib/systemTheme";
@@ -15,6 +15,16 @@ import ErrorBoundary from "./shared/ui/ErrorBoundary";
 void initLocale();
 initSystemTheme();
 initDynamicColor();
+
+// [WEB 预览专用] 纯浏览器环境无 Tauri 后端，且协议同意只存本地 localStorage；
+// 为便于在浏览器里预览界面骨架，开发预览时预置与 acceptUsageAgreement 相同格式的本地记录。
+// 不改动协议文本、版本号校验逻辑；Tauri 打包环境不依赖此分支。
+if (import.meta.env.DEV && typeof localStorage !== "undefined" && !hasAcceptedAgreement()) {
+  localStorage.setItem(
+    USAGE_AGREEMENT_KEY,
+    JSON.stringify({ version: USAGE_AGREEMENT_VERSION, accepted: true, acceptedAt: new Date().toISOString() }),
+  );
+}
 
 const loadAcceptedApp = () => import("./app/AcceptedApp");
 const AcceptedApp = lazy(loadAcceptedApp);
