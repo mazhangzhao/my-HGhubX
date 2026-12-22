@@ -145,7 +145,7 @@ if (!existsSync(verifyThemePath) || readFileSync(verifyThemePath, "utf8") !== ve
   writeFileSync(verifyThemePath, verifyThemeXml);
 }
 
-const appActivityPath = join(root, "src-tauri", "gen", "android", "app", "src", "main", "java", "com", "hghubx", "mod", "MainActivity.kt");
+const appActivityPath = join(root, "src-tauri", "gen", "android", "app", "src", "main", "java", "com", "hghubx", "modx", "MainActivity.kt");
 const standardAndroid = existsSync(appActivityPath);
 
 // Also register hghubx://import deep-link, CAMERA and VIBRATE as before.
@@ -225,7 +225,7 @@ if (existsSync(manifestPath)) {
     const authority = "${applicationId}.hghubx_updates";
     const updateProvider = [
       '<provider',
-      '    android:name="com.hghubx.mod.HgUpdateFileProvider"',
+      '    android:name="com.hghubx.modx.HgUpdateFileProvider"',
       '    android:authorities="' + authority + '"',
       '    android:exported="false"',
       '    android:grantUriPermissions="true">',
@@ -233,9 +233,9 @@ if (existsSync(manifestPath)) {
       '        android:resource="@xml/hghubx_android_update_paths" />',
       '</provider>',
     ];
-    const existing = matches(updatedManifest, /<provider\b[^>]*\sandroid:name\s*=\s*["']com\.hghubx\.mod\.HgUpdateFileProvider["'][^>]*>[\s\S]*?<\/provider\s*>/g);
+    const existing = matches(updatedManifest, /<provider\b[^>]*\sandroid:name\s*=\s*["']com\.hghubx\.modx\.HgUpdateFileProvider["'][^>]*>[\s\S]*?<\/provider\s*>/g);
     if (existing.length === 0) {
-      if (matches(updatedManifest, /<provider\b[^>]*(?:com\.hghubx\.mod\.HgUpdateFileProvider|\.hghubx_updates)/g).length) {
+      if (matches(updatedManifest, /<provider\b[^>]*(?:com\.hghubx\.modx\.HgUpdateFileProvider|\.hghubx_updates)/g).length) {
         fail(manifestPath, "Android 更新文件 Provider 声明不完整");
       }
       const closing = matches(updatedManifest, /<\/application\s*>/g);
@@ -563,12 +563,12 @@ if (existsSync(filePathsXml)) {
   }
 }
 
-// Standard edition (com.hghubx.mod): keep edge-to-edge video while exposing
+// Standard edition (com.hghubx.modx): keep edge-to-edge video while exposing
 // native system-bar, cutout and keyboard insets as CSS variables, plus hghubx:// deep links.
 // Old WebViews (e.g. Chromium 66 car headunits) lack CSS env(safe-area-inset-*)
 // and report zero cutout despite persistent status/dock bars (#138).
 if (standardAndroid) {
-  const templateActivity = `package com.hghubx.mod
+  const templateActivity = `package com.hghubx.modx
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 class MainActivity : TauriActivity() {
@@ -577,7 +577,7 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
   }
 }`;
-  const patchedActivity = `package com.hghubx.mod
+  const patchedActivity = `package com.hghubx.modx
 
 import android.Manifest
 import android.content.ClipData
@@ -627,7 +627,7 @@ class HgUpdateFileProvider : FileProvider()
 
 class MainActivity : TauriActivity() {
   companion object {
-    const val EXTRA_FORWARDED_DEEP_LINK = "com.hghubx.mod.forwardedDeepLink"
+    const val EXTRA_FORWARDED_DEEP_LINK = "com.hghubx.modx.forwardedDeepLink"
     private val activeLock = Any()
     private var primaryRef: WeakReference<MainActivity>? = null
     private val hapticExecutor = Executors.newSingleThreadExecutor { runnable ->
@@ -976,7 +976,7 @@ class MainActivity : TauriActivity() {
   @Suppress("DEPRECATION")
   private fun updatePackageStatus(file: File): Pair<String, String>? {
     if (!file.exists()) return "missing" to "file_missing"
-    if (packageName != "com.hghubx.mod" || !file.isFile || file.canonicalFile != file ||
+    if (packageName != "com.hghubx.modx" || !file.isFile || file.canonicalFile != file ||
         file.length() !in 4L..(512L * 1024L * 1024L)) return "invalid_package" to "file_invalid"
     // Android 9-10 (API 28-29) AOSP getPackageArchiveInfo() only collects certificates when
     // GET_SIGNATURES is set, leaving signingInfo null if only GET_SIGNING_CERTIFICATES is passed.

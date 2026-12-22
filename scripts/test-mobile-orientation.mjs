@@ -32,7 +32,7 @@ function verifyAndroidSplashPatch() {
     const androidHelperDir = path.join(tmpRoot, "src-tauri", "android");
     cpSync(path.join(root, "src-tauri", "android"), androidHelperDir, { recursive: true });
     const resValuesDir = path.join(tmpRoot, "src-tauri", "gen", "android", "app", "src", "main", "res", "values");
-    const javaDir = path.join(tmpRoot, "src-tauri", "gen", "android", "app", "src", "main", "java", "com", "hghubx", "mod");
+    const javaDir = path.join(tmpRoot, "src-tauri", "gen", "android", "app", "src", "main", "java", "com", "hghubx", "modx");
     mkdirSync(resValuesDir, { recursive: true });
     mkdirSync(javaDir, { recursive: true });
 
@@ -46,7 +46,7 @@ function verifyAndroidSplashPatch() {
       `<manifest><application><activity android:name=".MainActivity"></activity></application></manifest>\n`,
     );
 
-    const templateActivity = `package com.hghubx.mod
+    const templateActivity = `package com.hghubx.modx
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 class MainActivity : TauriActivity() {

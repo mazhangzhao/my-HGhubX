@@ -1,4 +1,4 @@
-package com.hghubx.mod
+package com.hghubx.modx
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -19,7 +19,7 @@ import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * Native Android Picture-in-Picture helper for standard HGhubX (com.hghubx.mod).
+ * Native Android Picture-in-Picture helper for standard HGhubX (com.hghubx.modx).
  *
  * Uses only Android framework APIs (zero extra Gradle/Maven dependencies) with API-isolated
  * wrappers so minSdkVersion 24 (Android 7) loads cleanly while Android 8-11 use onUserLeaveHint
@@ -409,9 +409,9 @@ class PictureInPictureHelper(
     private const val LOG_TAG = "HGhubXPip"
     private val CONTROL_CHARS_REGEX = Regex("[\\u0000-\\u001f]+")
 
-    private const val ACTION_PIP_PREV = "com.hghubx.mod.action.PIP_PREV"
-    private const val ACTION_PIP_TOGGLE = "com.hghubx.mod.action.PIP_TOGGLE"
-    private const val ACTION_PIP_NEXT = "com.hghubx.mod.action.PIP_NEXT"
+    private const val ACTION_PIP_PREV = "com.hghubx.modx.action.PIP_PREV"
+    private const val ACTION_PIP_TOGGLE = "com.hghubx.modx.action.PIP_TOGGLE"
+    private const val ACTION_PIP_NEXT = "com.hghubx.modx.action.PIP_NEXT"
 
     private const val REQ_PIP_PREV = 9201
     private const val REQ_PIP_TOGGLE = 9202

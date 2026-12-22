@@ -1,4 +1,4 @@
-package com.hghubx.mod
+package com.hghubx.modx
 
 import android.app.Activity
 import android.app.Application
