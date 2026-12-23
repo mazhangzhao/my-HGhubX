@@ -1,0 +1,131 @@
+/* ==========================================================================
+ * 新版分类页（本地定制版）专属样式
+ * 仅作用于 ./CategoryNew.tsx；公共卡片（RowCard/MediaCard 等）样式仍在 ios.css。
+ * 关闭「显示新版分类」后本文件不被加载，回退上游原版分类。
+ * ========================================================================== */
+
+/* 横版封面：底部信息改为贴合文字的局部半透明底，不再整条贯通渐变 */
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-progress { background:transparent; padding:8px 8px; }
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-views,
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-ep { background:rgb(0 0 0 / .55); border-radius:6px; padding:3px 7px; opacity:1; }
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-ep { min-width:0; }
+/* 横版列表行：播放量同样改为局部半透明底，不再整条贯通渐变 */
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-meta { background:transparent; padding:6px 6px; }
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-cover .ios-poster-views { background:rgb(0 0 0 / .55); border-radius:6px; padding:3px 7px; }
+
+/* 分类展开浮层：覆盖在列表上方，不挤占布局 */
+.category-expand-mask { position:fixed; inset:0; z-index:30; }
+.category-expand-grid { position:absolute; left:16px; right:16px; top:80%; z-index:40; margin-top:6px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px; max-height:50vh; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--cat-line); border-radius:14px; background:var(--cat-bg); box-shadow:0 12px 32px rgba(0,0,0,.18); }
+.category-expand-cell { min-height:34px; padding:6px 8px; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:10px; background:var(--cat-panel); color:var(--cat-muted); border:0; }
+.category-expand-cell[aria-pressed="true"] { background:linear-gradient(135deg,#ffd54f,#ffb300); color:#5a3800; font-weight:700; }
+
+/* 顶部主切换：分类/专题/标签/作者（无胶囊边框，选中加粗放大） */
+.ios-top-tab { display:inline-flex; align-items:center; justify-content:center; background:none; border:0; box-shadow:none; padding:4px 2px; color:#bbb; font-size:16px; font-weight:600; line-height:1.35; white-space:nowrap; transition:color .16s ease; }
+.ios-top-tab[aria-pressed="true"] { background:none; color:var(--cat-txt); font-size:20px; font-weight:800; border-color:transparent; box-shadow:none; }
+.ios-top-tab:active { scale:.96; }
+.ios-layout-toggle { flex:0 0 auto; width:34px; height:34px; border-radius:9px; border:1px solid var(--cat-line); background:var(--cat-panel); color:var(--cat-muted); display:inline-flex; align-items:center; justify-content:center; margin-left:10px; }
+.ios-layout-toggle:active { scale:.95; }
+.ios-layout-toggle svg { width:18px; height:18px; }
+
+/* 第二行频道：经典下划线风格，选中态用底部金色下划线标识，去掉背景圆/胶囊 */
+html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab,
+html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab {
+  min-height:0;
+  min-block-size:0;
+  padding:6px 4px;
+  border:0;
+  border-radius:0;
+  background:transparent !important;
+  color:var(--cat-muted);
+  font-size:13px;
+  font-weight:500;
+  position:relative;
+  overflow:visible;
+  border-bottom:2px solid transparent;
+  box-shadow:none;
+}
+html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab::after,
+html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab::after { content:none; }
+html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pressed="true"],
+html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pressed="true"] {
+  background:transparent !important;
+  border:0 !important;
+  border-bottom:2px solid var(--cat-gold) !important;
+  color:var(--cat-txt) !important;
+  font-weight:700;
+  box-shadow:none !important;
+}
+
+/* 分类内容层：切换分类时平滑淡入，替代生硬跳变 */
+/* host 为不随分类重挂载的稳定容器，手势监听挂在此层，避免内容层重建后监听器丢失 */
+.category-pane-host { position:relative; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.category-pane-host.is-hidden { display:none; }
+.category-pane { position:relative; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.category-pane-enter { will-change: opacity; animation: category-pane-in 200ms ease-out both; }
+@keyframes category-pane-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .category-pane-enter { animation: none; }
+}
+
+/* 单列列表布局容器：横向条目，左封面右信息（条目本体样式复用公共 RowCard） */
+.ios-category-list { display:flex; flex-direction:column; gap:16px; }
+
+/* ==========================================================================
+ * 以下为新版分类卡片本地定制（从公共 ios.css 剥离）。
+ * 全部限定在 .hghubx-new-pane 作用域内，上游公共卡片 / legacy 分类不受影响。
+ * ========================================================================== */
+.hghubx-new-pane {
+  --cat-bg:#ffffff; --cat-panel:#f6f6f6; --cat-line:#ededed; --cat-txt:#1a1a1a;
+  --cat-sub:#909090; --cat-red:#f04b4b; --cat-red-deep:#e03b3b; --cat-muted:#666;
+  --cat-gold:#d4a017;
+}
+
+/* 网格封面圆角（调小） */
+.hghubx-new-pane .ios-media-grid .ios-poster-art { border-radius:10px; }
+
+/* 内层图片层：cover 铺满；contain（横图塞进竖框）按图片比例垂直居中，覆盖层贴图片实际区域 */
+.hghubx-new-pane .ios-poster-art-box { position:absolute; inset:0; display:block; }
+.hghubx-new-pane .ios-poster-art.is-contain .ios-poster-art-box { width:100%; aspect-ratio:var(--art-ratio,3/4); max-height:100%; top:0; bottom:0; margin:auto; }
+
+/* 双角标相连：两个胶囊拼成一个整体 */
+.hghubx-new-pane .ios-poster-badges.is-paired { gap:0; overflow:hidden; }
+.hghubx-new-pane .ios-poster-badges.is-paired .ios-poster-flag { border-radius:0; }
+.hghubx-new-pane .ios-poster-badges.is-paired .ios-poster-flag:first-child { border-radius:999px 0 0 999px; }
+.hghubx-new-pane .ios-poster-badges.is-paired .ios-poster-flag:last-child { border-radius:0 999px 999px 0; }
+
+/* 角标：实心胶囊配色（热播红 / 新片金 / 原创绿），替代上游描边浅色样式 */
+.hghubx-new-pane .ios-poster-flag { display:inline-flex; align-items:center; justify-content:center; min-height:25px; height:25px; padding:0 7.5px; border:0; border-radius:999px; font-size:12px; font-weight:750; line-height:1; white-space:nowrap; }
+.hghubx-new-pane .ios-poster-flag.is-hot { background:#f04b4b; color:#fff; }
+.hghubx-new-pane .ios-poster-flag.is-new { background:#d4a017; color:#fff; }
+.hghubx-new-pane .ios-poster-flag.is-original { background:#9DE2CD; color:#123c31; }
+.hghubx-new-pane .ios-poster-flag.is-update { background:linear-gradient(135deg,#0284c7,#0ea5e9); color:#fff; }
+
+/* 底部信息条压扁（竖版），窄屏同步收窄 */
+.hghubx-new-pane .ios-poster-progress { padding:14px 10px 10px; }
+@media(max-width:479px) {
+  .hghubx-new-pane .ios-poster-progress { padding:14px 8px 8px; }
+}
+
+/* 分类来源 pill（来源选择器）定制 */
+.hghubx-new-pane .ios-category-source-pill.ios-source-pill.ios-button { flex-shrink:0; max-width:min(120px,32vw); min-height:32px; padding:5px 8px; gap:4px; background:#fff; border:1px solid var(--cat-line); color:var(--cat-muted); }
+.hghubx-new-pane .ios-category-source-pill.ios-source-pill.ios-button .ios-source-chevron { margin-left:2px; }
+
+/* 单列列表行：左封面右信息，本地定制条目 */
+.hghubx-new-pane .ios-row-card-row { display:flex; gap:12px; align-items:stretch; padding:8px 0 16px 0; border-bottom:1px solid var(--cat-line); cursor:pointer; }
+.hghubx-new-pane .ios-row-card-row:focus-visible { outline:2px solid var(--cat-gold); outline-offset:4px; }
+.hghubx-new-pane .ios-row-card-row:last-child { border-bottom:none; }
+.hghubx-new-pane .ios-row-card-row-cover { flex:none; width:96px; min-width:96px; }
+.hghubx-new-pane .ios-row-card-row-cover .ios-poster-art { aspect-ratio:var(--poster-aspect,3/4); border-radius:8px; }
+.hghubx-new-pane .ios-row-card-row-meta { position:absolute; left:0; right:0; bottom:0; display:flex; align-items:center; gap:5px; padding:12px 8px 7px; background:linear-gradient(transparent,rgb(0 0 0 / .82)); color:#fff; font-size:12px; line-height:1.2; }
+.hghubx-new-pane .ios-row-card-row-cover .ios-poster-views { display:inline-flex; align-items:center; gap:3.5px; white-space:nowrap; opacity:.94; color:#fff; }
+.hghubx-new-pane .ios-row-card-row-cover .ios-poster-views svg { flex:none; }
+.hghubx-new-pane .ios-row-card-row-info { flex:1; min-width:0; display:flex; flex-direction:column; }
+.hghubx-new-pane .ios-row-card-row-title { font-size:18px; font-weight:700; color:var(--cat-txt); line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hghubx-new-pane .ios-row-card-row-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.hghubx-new-pane .ios-row-card-row-tag { background:var(--cat-red); color:#fff; font-size:12px; line-height:1; padding:5px 8px; border-radius:5px; white-space:nowrap; }
+.hghubx-new-pane .ios-row-card-row-tag.is-score { background:var(--cat-red-deep); }
+.hghubx-new-pane .ios-row-card-row-tag.is-hot { background:var(--cat-red); color:#fff; }
+.hghubx-new-pane .ios-row-card-row-tag.is-new { background:var(--cat-gold); color:#fff; }
+.hghubx-new-pane .ios-row-card-row-tag.is-original { background:#9DE2CD; color:#123c31; }
+.hghubx-new-pane .ios-row-card-row-update { font-size:14px; color:#333; margin-top:8px; }
+.hghubx-new-pane .ios-row-card-row-intro { font-size:14px; color:#333; line-height:1.55; margin-top:4px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }

@@ -2,7 +2,7 @@ import { Button, SegmentedControl, Surface } from "../../shared/ui/ios/controls"
 import { Loader } from "../../shared/ui/ios/effects";
 import { lazy, startTransition, Suspense, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type UIEvent } from "react";
 import { createPortal } from "react-dom";
-import { api, APP_VERSION, fmt, fmtTime, isMobile, platform } from "../../shared/api/api";
+import { api, fmt, fmtTime, isMobile } from "../../shared/api/api";
 import type { Detail, Post } from "../../shared/api/types";
 import {
   detailEpisodeCount, favoriteWatchState, filterFavoriteVideoIds, formatWatchProgress, resolveResumeTarget,
@@ -33,7 +33,7 @@ import { readFavoriteOrderMap } from "../../shared/storage/storage";
 import type { SourceSessionSummary } from "../../shared/api/api";
 import { SourceSelect } from "../../shared/ui/SourceSelect";
 import { useAccount, useAccountScope, useHistory, useNavigationActions, useSourceState, useToast, type WatchProgress } from "../../shared/model/store";
-import { Avatar, ConfirmDialog, Empty, Img, Modal, PosterGridSkeleton, Sheet } from "../../shared/ui/ui";
+import { Avatar, ConfirmDialog, Empty, Modal, PosterGridSkeleton, Sheet } from "../../shared/ui/ui";
 import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
@@ -41,7 +41,7 @@ import AppUpdateDot from "../../shared/ui/AppUpdateDot";
 import { MediaCard, VirtualMediaGrid } from "../../shared/ui/cards";
 import { useContentPreferences } from "../../shared/model/contentPreferences";
 import { CollectionLink, CollectionLinks } from "../../shared/ui/CollectionLink";
-import { ICheck, IChevR, IClock, IHeart, ILogout, IPlayF, IRefresh, IScan, ISearch, ISettingsF, IStar, IUser, IFilter } from "../../shared/ui/icons";
+import { ICheck, IChevR, IClock, IHeart, ILogout, IRefresh, IScan, ISearch, ISettingsF, IStar, IUser, IFilter } from "../../shared/ui/icons";
 import { formatI18nList, tr } from "../../shared/i18n";
 import { notifySourceChanged } from "../../shared/lib/sourceEvents";
 import { triggerHaptic } from "../../shared/lib/haptics";
@@ -139,9 +139,6 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const videoLoadedAtRef = useRef(new Map<number, number>());
   const inFlightVideosRef = useRef(new Map<number, Promise<Detail>>());
   const continueHydrateFailedRef = useRef(new Set<number>());
-  const continueCoverRefreshTriedRef = useRef(new Set<string>());
-  const [continueCoverFailedKey, setContinueCoverFailedKey] = useState("");
-  const [continueCoverRefreshTick, setContinueCoverRefreshTick] = useState(0);
   const refreshedFavorites = useRef(new Set<number>());
   const [postCache, setPostCache] = useState<Record<number, Post>>({});
   const postCacheRef = useRef(postCache);
@@ -431,9 +428,6 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     otherHydrateAttemptedRef.current.clear();
     setOtherReloadTick((n) => n + 1);
     continueHydrateFailedRef.current.clear();
-    continueCoverRefreshTriedRef.current.clear();
-    setContinueCoverFailedKey("");
-    setContinueCoverRefreshTick((n) => n + 1);
     try {
       const beforeCounts = new Map<number, number>();
       for (const id of favsRef.current) {
@@ -699,7 +693,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
 
   useEffect(() => {
     setFilterMenuOpen(false);
-  }, [tab, favKind, active]);
+  }, [tab, active]);
 
   const historyById = useMemo(() => {
     const map = new Map<number, WatchProgress>();
@@ -1401,25 +1395,6 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   }, [history, viewVideoCache, blockReason]);
   const continueWatchingId = continueWatching?.row.id ?? null;
   continueWatchingIdRef.current = continueWatchingId;
-
-  const handleContinueCoverError = (id: number, failedCover: string, coverKey: string) => {
-    setContinueCoverFailedKey((previous) => (previous === coverKey ? previous : coverKey));
-    const loadedAt = videoLoadedAtRef.current.get(id) ?? 0;
-    if (loadedAt > 0 && Date.now() - loadedAt < 30_000) return;
-    const retryKey = `${id}:${failedCover}`;
-    if (continueCoverRefreshTriedRef.current.has(retryKey)) return;
-    continueCoverRefreshTriedRef.current.add(retryKey);
-    const generation = accountGeneration();
-    const netRev = networkRevision.current;
-    void fetchVideoDetail(id)
-      .then((detail) => {
-        if (!mounted.current || accountGeneration() !== generation || networkRevision.current !== netRev || !detail) return;
-        videoLoadedAtRef.current.set(id, Date.now());
-        setVideoCache((previous) => ({ ...previous, [id]: detail }));
-        queueSnapshotPatch({ videos: { [id]: detail } });
-      })
-      .catch(() => { /* 保持简洁播放占位 */ });
-  };
 
   useEffect(() => {
     if (!active) {
@@ -2179,7 +2154,9 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   };
 
   const compactDesktop = wide && !isMobile;
-  const showFavKindBar = allVideoFavoritesTotal > 0 || (anyPostsSupported && (allPostFavoritesTotal > 0 || favKind === "post"));
+  const hasAnyFavItems = isMultiSource
+    ? (allVideoFavoritesTotal > 0 || allPostFavoritesTotal > 0)
+    : (favs.length > 0 || postFavs.length > 0);
   const favSourceSelect = isMultiSource && tab === "fav" && !favoriteStateUnknown && favSourceOptions.length > 1 ? (
     <SourceSelect
       inline
@@ -2217,22 +2194,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     </SegmentedControl>
   );
 
-  const favKindPills = (
-    <div className={`flex ${compactDesktop ? "items-center shrink-0" : "flex-wrap items-center min-w-0"} gap-2`} role="group" aria-label={tr("account.favoriteContentType")}>
-      <Button aria-pressed={favKind === "video"} onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }} className="ios-filter-pill gap-1.5">
-        <span>{tr("common.video")}</span>
-        <span data-favorite-short-total className="text-[12px] opacity-80 tabular-nums">{isMultiSource ? scopedVideoEntries.length : favoriteFilterData.seriesCounts.all}</span>
-      </Button>
-      {anyPostsSupported && (
-        <Button aria-pressed={favKind === "post"} onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }} className="ios-filter-pill gap-1.5">
-          <span>{tr("common.posts")}</span>
-          {(isMultiSource ? scopedPostEntries.length : postFavs.length) > 0 && <span className="text-[12px] opacity-80 tabular-nums">{isMultiSource ? scopedPostEntries.length : postFavs.length}</span>}
-        </Button>
-      )}
-    </div>
-  );
-
-  const filterControl = favKind === "video" && (isMultiSource ? allVideoFavoritesTotal > 0 : favs.length > 0) ? (
+  const filterControl = tab === "fav" && !favoriteStateUnknown && hasAnyFavItems ? (
     <div ref={filterWrapRef} className="relative" role="group" aria-label={tr("account.favoriteFilters")}>
       <Button ref={filterButtonRef} data-favorite-filter-trigger
         aria-label={activeFilterCount ? `${tr("account.favoriteFilters")}: ${activeFilterSummary}` : tr("account.favoriteFilters")}
@@ -2270,6 +2232,28 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             }
           }}
         >
+          <div className="ios-filter-menu-section">
+            <span className="ios-filter-menu-title">{tr("account.favoriteContentType")}</span>
+            <Button data-favorite-kind-option="video" role="menuitemradio" aria-checked={favKind === "video"}
+              onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+              <span>{tr("common.video")}</span>
+              <span className="ios-filter-menu-side">
+                {favKind === "video" && <ICheck size={13} strokeWidth={2.2} aria-hidden="true" />}
+                <span className="ios-filter-menu-count">{isMultiSource ? scopedVideoEntries.length : favoriteFilterData.seriesCounts.all}</span>
+              </span>
+            </Button>
+            {anyPostsSupported && (
+              <Button data-favorite-kind-option="post" role="menuitemradio" aria-checked={favKind === "post"}
+                onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+                <span>{tr("common.posts")}</span>
+                <span className="ios-filter-menu-side">
+                  {favKind === "post" && <ICheck size={13} strokeWidth={2.2} aria-hidden="true" />}
+                  <span className="ios-filter-menu-count">{isMultiSource ? scopedPostEntries.length : postFavs.length}</span>
+                </span>
+              </Button>
+            )}
+          </div>
+          {!showingPosts && (<>
           <div className="ios-filter-menu-section">
             <span className="ios-filter-menu-title">{tr("account.watchStatus")}</span>
             <button type="button" data-favorite-watch-filter-option="all" role="menuitemradio" aria-checked={favFilter === "all"}
@@ -2312,6 +2296,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
               </span>
             </Button>
           ))}
+          </>)}
           <Button onClick={() => { setFilterMenuOpen(false); filterButtonRef.current?.focus(); }}
             className="ios-filter-menu-done">
             {tr("common.done")}
@@ -2364,8 +2349,8 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
         {isMobile ? (
           <>
             <h1 className="ios-page-title text-on shrink-0">{tr("nav.profile")}</h1>
-            <ActiveSourcePill className="ios-profile-source-pill" />
             <div className="ios-profile-heading-actions">
+              <ActiveSourcePill className="ios-profile-source-pill" />
               <Button onClick={() => setScanOpen(true)} aria-label={tr("account.scanQr")}
                 className="ios-icon-button">
                 <IScan size={17} strokeWidth={1.7} />
@@ -2560,92 +2545,10 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
           </CollectionLinks>
         )}
 
-        {/* 继续观看：最近一条未看完的视频，一键直达断点 */}
-        {continueWatching && (() => {
-          const continueCover = continueWatching.detail?.cover?.trim() || "";
-          const continueCoverKey = continueCover ? `${continueWatching.row.id}:${continueCover}:${continueCoverRefreshTick}` : "";
-          const showContinueCover = Boolean(continueCoverKey) && continueCoverFailedKey !== continueCoverKey;
-          return (
-          <Button
-            data-card=""
-            data-continue-watching=""
-            onClick={() => {
-              const { row, ep, t } = continueWatching;
-              const playableIds = history
-                .map((h) => h.id)
-                .filter((id) => {
-                  const cached = viewVideoCache[id];
-                  return !cached || !blockReason(cached.tags);
-                });
-              const list = playableIds.includes(row.id) ? playableIds : [row.id, ...playableIds];
-              push({
-                kind: "feed",
-                videoIds: list,
-                index: Math.max(0, list.indexOf(row.id)),
-                title: tr("feed.continueWatching"),
-                startEp: ep,
-                startTime: t > 1 ? t : undefined,
-              });
-            }}
-            aria-label={continueWatching.detail?.title
-              ? `${tr("feed.continueWatching")} ${continueWatching.detail.title} ${continueWatching.progressText}`
-              : `${tr("feed.continueWatching")} ${continueWatching.progressText}`}
-            className={`${compactDesktop ? "mt-2.5" : "mt-4"} shrink-0 w-full min-h-11 rounded-(--r-md) bg-s1 border border-[var(--ios-edge)] px-3 py-2.5 flex items-center gap-3 text-left pressable a-rise`}
-          >
-            <span className="relative w-11 h-14 rounded-(--r-xs) overflow-hidden bg-s3 shrink-0 flex items-center justify-center">
-              {showContinueCover ? (
-                <>
-                  <Img
-                    key={continueCoverRefreshTick}
-                    src={continueCover}
-                    fallbacks={continueWatching.detail?.cover_fallbacks}
-                    alt=""
-                    eager
-                    adaptive
-                    onError={() => handleContinueCoverError(continueWatching.row.id, continueCover, continueCoverKey)}
-                  />
-                  <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
-                    <IPlayF size={16} />
-                  </span>
-                </>
-              ) : (
-                <span aria-hidden="true" className="w-full h-full flex items-center justify-center bg-pc text-on-pc">
-                  <IPlayF size={16} />
-                </span>
-              )}
-            </span>
-            <span className="flex-1 min-w-0 flex flex-col gap-1">
-              {continueWatching.detail?.title ? (
-                <>
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[11.5px] font-semibold text-primary shrink-0">{tr("feed.continueWatching")}</span>
-                    <span aria-hidden="true" className="text-[11px] text-mut shrink-0">·</span>
-                    <span className="text-[12px] text-mut tabular-nums truncate">{continueWatching.progressText}</span>
-                  </span>
-                  <span className="text-[14.5px] font-semibold text-on truncate leading-snug">{continueWatching.detail.title}</span>
-                </>
-              ) : (
-                <>
-                  <span className="text-[14.5px] font-semibold text-on leading-snug">{tr("feed.continueWatching")}</span>
-                  <span className="text-[12.5px] text-mut tabular-nums truncate">{continueWatching.progressText}</span>
-                </>
-              )}
-              {continueWatching.pct !== null && (
-                <span className="h-[3px] w-full rounded-full bg-s3 overflow-hidden mt-0.5 block" aria-hidden="true">
-                  <span className="h-full rounded-full bg-primary block transition-[width] duration-300" style={{ width: `${continueWatching.pct}%` }} />
-                </span>
-              )}
-            </span>
-            <IChevR aria-hidden="true" size={16} className="text-mut shrink-0" />
-          </Button>
-          );
-        })()}
-
         {/* 我的内容 */}
         {compactDesktop ? (
-          <div className={`${user || continueWatching ? "mt-3" : "mt-1"} shrink-0 flex flex-wrap items-center gap-2.5`}>
+          <div className={`${user ? "mt-3" : "mt-1"} shrink-0 flex flex-wrap items-center gap-2.5`}>
             {segmentedTabs}
-            {tab === "fav" && !favoriteStateUnknown && showFavKindBar && favKindPills}
             {favSourceSelect}
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {((tab === "fav" && !favoriteStateUnknown && hasActiveFavItems) || (tab === "history" && history.length > 0)) && (
@@ -2662,9 +2565,9 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
               )}
               {tab === "fav" && !favoriteStateUnknown && (
                 <>
-                  {showFavKindBar && filterControl}
+                  {filterControl}
                   {desktopRefreshButton}
-                  {showFavKindBar && hasActiveFavItems && manageButton}
+                  {hasActiveFavItems && manageButton}
                 </>
               )}
               {tab === "history" && history.length > 0 && (
@@ -2679,18 +2582,8 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
           <>
             {segmentedTabs}
 
-            {tab === "fav" && !favoriteStateUnknown && (showFavKindBar || !isMobile) && (
-              <div className="mt-2.5 shrink-0 flex items-center justify-between gap-2">
-                {showFavKindBar ? favKindPills : <div />}
-                <div className="flex items-center justify-end gap-1.5 shrink-0">
-                  {showFavKindBar && filterControl}
-                  {desktopRefreshButton}
-                  {showFavKindBar && hasActiveFavItems && manageButton}
-                </div>
-              </div>
-            )}
-            {tab === "fav" && !favoriteStateUnknown && (hasActiveFavItems || favSourceSelect) && (
-              <div className="mt-2.5 shrink-0 flex items-center gap-2">
+            {tab === "fav" && !favoriteStateUnknown && (hasAnyFavItems || favSourceSelect) && (
+              <div className="mt-2.5 shrink-0 flex flex-wrap items-center gap-2">
                 {favSourceSelect}
                 {hasActiveFavItems && (
                   <LocalSearchInput
@@ -2700,10 +2593,15 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                     placeholder={tr("account.filterLoadedItemsPending")}
                     ariaLabel={tr("account.filterLoadedItems")}
                     clearLabel={tr("common.clearFilter")}
-                    className={favSourceSelect ? "flex-1 min-w-0" : undefined}
+                    className="flex-1 min-w-[180px]"
                     data-library-search=""
                   />
                 )}
+                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                  {filterControl}
+                  {desktopRefreshButton}
+                  {hasActiveFavItems && manageButton}
+                </div>
               </div>
             )}
             {tab === "history" && history.length > 0 && (
@@ -2847,15 +2745,16 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
           {(tab === "fav" ? favEntries.length > 0 : ids.length > 0) && <p role="status" className="mt-3 text-[12px] text-mut">{tr("account.showing", cardsCount, tab === "fav" ? favEntries.length : ids.length, tab === "fav" && isMultiSource ? (favSourceFilter === "all" ? tr("account.allSources") : (mergedBucketsById.get(favSourceFilter)?.displayName ?? tr("account.allSources"))) : user ? tr("account.accountRecords") : tr("account.localRecords"))}</p>}
           {hasMore && <div ref={sentinelRef} className="h-4" aria-hidden="true" />}
         </div>
-
-        {isMobile && <div className="shrink-0 text-center text-[12px] text-dim mt-5">{tr("account.hghubxClient", APP_VERSION, platform === "android" ? "Android" : platform === "ios" ? "iOS" : platform === "harmony" ? "HarmonyOS" : platform === "macos" ? "macOS" : platform === "linux" ? "Linux" : "Windows")}</div>}
         </div>
         </div>
       </div>
       <ScrollEdgeButtons target={scrollRef} inset="tab" active={active && !filterMenuOpen && !removeOpen && !clearHistoryOpen && !logoutOpen && !scanOpen && !blockedPrompt} />
       {isMobile && (
-        <Sheet open={filterMenuOpen && tab === "fav" && !favoriteStateUnknown && favKind === "video" && (isMultiSource ? allVideoFavoritesTotal > 0 : favs.length > 0)} onClose={() => setFilterMenuOpen(false)} label={tr("account.favoriteFilters")}>
-          <div className="px-4 pt-2 pb-5" role="menu" aria-label={tr("account.favoriteFilters")} onKeyDownCapture={event => {
+        <Sheet open={filterMenuOpen && tab === "fav" && !favoriteStateUnknown && hasAnyFavItems} onClose={() => setFilterMenuOpen(false)} label={tr("account.favoriteFilters")} className="hghubx-filter-sheet">
+          <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-3 border-b border-[var(--ios-edge)] shrink-0">
+            <h2 className="text-[16px] font-bold text-on">{tr("account.favoriteFilters")}</h2>
+          </div>
+          <div data-sheet-body role="menu" aria-label={tr("account.favoriteFilters")} onKeyDownCapture={event => {
             const entries = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
             const index = entries.indexOf(document.activeElement as HTMLButtonElement);
             if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
@@ -2864,10 +2763,33 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                 : (index + (event.key === "ArrowDown" ? 1 : -1) + entries.length) % entries.length;
               entries[next]?.focus();
             }
-          }}>
-            <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-[var(--ios-edge)]">
-              <h2 className="text-[16px] font-bold text-on">{tr("account.favoriteFilters")}</h2>
+          }} className="px-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="flex flex-col gap-1 pb-1">
+              <span className="text-[12.5px] font-semibold text-mut">{tr("account.favoriteContentType")}</span>
+              <Button key="sheet-kind-video" data-favorite-kind-option="video" role="menuitemradio" aria-checked={favKind === "video"}
+                style={{ minHeight: 44 }}
+                className={`w-full min-h-11 px-3 rounded-[12px] flex items-center justify-between gap-3 text-[14px] ${favKind === "video" ? "bg-pc text-on-pc font-bold" : "bg-transparent text-on font-semibold"}`}
+                onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+                <span>{tr("common.video")}</span>
+                <span className={`inline-flex items-center gap-1.5 tabular-nums text-[13px] ${favKind === "video" ? "text-current" : "text-mut"}`}>
+                  {favKind === "video" && <ICheck size={14} strokeWidth={2.2} aria-hidden="true" />}
+                  <span>{isMultiSource ? scopedVideoEntries.length : favoriteFilterData.seriesCounts.all}</span>
+                </span>
+              </Button>
+              {anyPostsSupported && (
+                <Button key="sheet-kind-post" data-favorite-kind-option="post" role="menuitemradio" aria-checked={favKind === "post"}
+                  style={{ minHeight: 44 }}
+                  className={`w-full min-h-11 px-3 rounded-[12px] flex items-center justify-between gap-3 text-[14px] ${favKind === "post" ? "bg-pc text-on-pc font-bold" : "bg-transparent text-on font-semibold"}`}
+                  onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+                  <span>{tr("common.posts")}</span>
+                  <span className={`inline-flex items-center gap-1.5 tabular-nums text-[13px] ${favKind === "post" ? "text-current" : "text-mut"}`}>
+                    {favKind === "post" && <ICheck size={14} strokeWidth={2.2} aria-hidden="true" />}
+                    <span>{isMultiSource ? scopedPostEntries.length : postFavs.length}</span>
+                  </span>
+                </Button>
+              )}
             </div>
+            {!showingPosts && (<>
             <div className="flex items-center justify-between gap-3 py-1">
               <span className="text-[12.5px] font-semibold text-mut">{tr("account.watchStatus")}</span>
               <Button type="button" data-favorite-watch-filter-option="all" role="menuitemradio" aria-checked={favFilter === "all"}
@@ -2922,8 +2844,11 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                 </Button>
               ))}
             </div>
+            </>)}
+          </div>
+          <div className="px-4 pt-3 pb-5 shrink-0">
             <Button variant="primary" style={{ minHeight: 44 }} onClick={() => setFilterMenuOpen(false)}
-              className="mt-4 w-full min-h-11 rounded-(--r-ctl) px-4 text-[14px] font-semibold">
+              className="w-full min-h-11 rounded-(--r-ctl) px-4 text-[14px] font-semibold">
               {tr("common.done")}
             </Button>
           </div>

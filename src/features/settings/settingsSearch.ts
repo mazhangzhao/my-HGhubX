@@ -51,6 +51,7 @@ const BASE_KEYWORDS: Record<SettingGroup, KeywordSpec> = {
       N_("settings.light"),
       N_("settings.dark"),
       N_("settings.startupPage"),
+      N_("settings.newCategory"),
       N_("settings.language.title"),
       N_("i18n.interfaceLanguage"),
       N_("settings.languagePack"),

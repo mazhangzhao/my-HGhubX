@@ -148,7 +148,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
     muteOnStartup, setMuteOnStartup, preferHevc, setPreferHevc, balanceVolume, setBalanceVolume,
     startupTab, setStartupTab, ambientGlow, setAmbientGlow, skipIntroSecs, skipOutroSecs,
     hlsAdFilter, setHlsAdFilter,
-    hiddenPlaybackButtons, oledGuard, setOledGuard, backgroundPlay, setBackgroundPlay, autoPip, setAutoPip,
+    hiddenPlaybackButtons, oledGuard, setOledGuard, newCategory, setNewCategory, backgroundPlay, setBackgroundPlay, autoPip, setAutoPip,
     strictSecurity, strictSecurityReady, securityPending, setStrictSecurity,
   } = usePreferences();
   const { favs } = useAccount();
@@ -815,6 +815,13 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                   onSelect: () => setStartupTab(value),
                 }))}
               />
+            </div>
+            <div className="ios-settings-row flex-wrap">
+              <span className="ios-setting-icon"><IFilm size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">{tr("settings.newCategory")}</div>
+              </div>
+              <Toggle desktop on={newCategory} onChange={setNewCategory} label={tr("settings.newCategory")} />
             </div>
             <div className="ios-settings-subhead">
               <IGlobe size={14} aria-hidden="true" />
