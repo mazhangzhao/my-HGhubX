@@ -225,6 +225,32 @@ export function ChannelPane({
   return (
     <div ref={paneHostRef} className="category-pane-host">
       <div className={`category-pane${sortedItems.length > 0 ? " category-pane-enter" : ""}`}>
+        {(hasServerSorts || hasListSorts) && (
+          <div className="shrink-0 px-4 pb-2 flex items-center gap-2">
+            {hasServerSorts && (
+              <div className="flex-1 min-w-0 flex items-center gap-1.5 scroll-x">
+                {serverSorts.map((tab) => (
+                  <Button
+                    key={tab.key}
+                    aria-pressed={serverSort === tab.key}
+                    onClick={() => setServerSort(tab.key)}
+                    className="ios-filter-pill shrink-0"
+                  >
+                    {tab.name}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <VideoSortMenu
+              value={metricSort}
+              direction={metricDirection}
+              onChange={changeMetricSort}
+              serverOptions={hasListSorts ? listSorts : undefined}
+              serverValue={orderSort}
+              onServerChange={hasListSorts ? setOrderSort : undefined}
+            />
+          </div>
+        )}
         <div
           ref={scroller}
           {...channelTabSwipe}
@@ -320,33 +346,6 @@ export function ChannelPane({
             )}
         </div>
       </div>
-
-      {(hasServerSorts || hasListSorts) && (
-        <div className="shrink-0 px-4 pb-2 flex items-center gap-2">
-          {hasServerSorts && (
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 scroll-x">
-              {serverSorts.map((tab) => (
-                <Button
-                  key={tab.key}
-                  aria-pressed={serverSort === tab.key}
-                  onClick={() => setServerSort(tab.key)}
-                  className="ios-filter-pill shrink-0"
-                >
-                  {tab.name}
-                </Button>
-              ))}
-            </div>
-          )}
-          <VideoSortMenu
-            value={metricSort}
-            direction={metricDirection}
-            onChange={changeMetricSort}
-            serverOptions={hasListSorts ? listSorts : undefined}
-            serverValue={orderSort}
-            onServerChange={hasListSorts ? setOrderSort : undefined}
-          />
-        </div>
-      )}
       <ScrollEdgeButtons target={scroller} inset="tab" active={active} />
     </div>
   );
