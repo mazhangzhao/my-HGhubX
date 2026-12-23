@@ -1,9 +1,9 @@
 import "./category-new.css";
 import { Button } from "../../../shared/ui/ios/controls";
-import { Loader } from "../../../shared/ui/ios/effects";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,28 +11,16 @@ import {
 } from "react";
 import {
   api,
-  catalogSortDefaultKey,
-  fmt,
   isMobile,
-  type CatalogPreview,
-  type CatalogSort,
 } from "../../../shared/api/api";
 import { isSiteAccessError } from "../../../shared/api/errorFormat";
-import type { Post, SourceCategory, VideoCard } from "../../../shared/api/types";
+import type { SourceCategory } from "../../../shared/api/types";
 import {
   useAccountScope,
   useNavigationActions,
   useSourceState,
 } from "../../../shared/model/store";
-import {
-  MediaCard,
-  Masonry,
-  RowCard,
-  VirtualMediaGrid,
-} from "./cards-new";
-import { FilteredContent } from "../../../shared/ui/FilteredContent";
 import { useContentPreferences } from "../../../shared/model/contentPreferences";
-import { Empty, PosterGridSkeleton } from "../../../shared/ui/ui";
 import { ErrorRecoveryActions } from "../../../shared/ui/ErrorRecoveryActions";
 import { ActiveSourcePill } from "../../../shared/ui/ActiveSourcePill";
 import {
@@ -50,23 +38,21 @@ import {
   IUser,
 } from "../../../shared/ui/icons";
 import { tr } from "../../../shared/i18n";
-import { VideoSortMenu } from "../../../shared/ui/VideoSortMenu";
-import { ScrollEdgeButtons } from "../../../shared/ui/ScrollEdgeButtons";
 import {
   resolveCatalogSortTab,
   type CatalogSortTab,
-  type VideoSortMetric,
-  type VideoSortDirection,
-  sortVideosByMetric,
 } from "../../../shared/model/videoSort";
-import { usePaginatedList } from "../../../shared/lib/usePaginatedList";
-import { useTabSwipe } from "../../../shared/ui/hooks/useTabSwipe";
 import {
   createPreviewVerificationGate,
   DIRECTORY,
 } from "../previewVerificationGate";
 import { TopicsPage, TagsPage } from "../../discover/Discover";
 import { AuthorsPage } from "../../authors/AuthorsPage";
+import { ChannelPane, type ResolvedChannel } from "./ChannelPane";
+
+const MAX_RUNTIME_CATEGORIES = 200;
+/** 常驻缓存的频道面板上限，超出按 LRU 淘汰最久未用的频道。 */
+const KEEPALIVE_MAX = 8;
 
 function resolveCatalogIcon(
   icon?: string,
@@ -94,43 +80,6 @@ function resolveCatalogIcon(
   }
 }
 
-type ResolvedChannel = {
-  id: string;
-  label: string;
-  kind: "video" | "post" | "feed";
-  sorts?: readonly CatalogSort[];
-  preview?: CatalogPreview;
-  Icon: typeof IFilm;
-};
-
-const MAX_RUNTIME_CATEGORIES = 200;
-const PAGE_SIZE = 20;
-
-/** Drop malformed, reserved, or duplicate runtime categories; the overview keeps manifest channels. */
-function sanitizeRuntimeCategories(items: unknown): SourceCategory[] {
-  if (!Array.isArray(items)) return [];
-  const seen = new Set<string>();
-  const out: SourceCategory[] = [];
-  for (const item of items) {
-    if (out.length >= MAX_RUNTIME_CATEGORIES) break;
-    const id = (item as { id?: unknown } | null)?.id;
-    const name = (item as { name?: unknown } | null)?.name;
-    if (typeof id !== "string" || typeof name !== "string") continue;
-    const trimmedId = id.trim();
-    const trimmedName = name.trim();
-    if (
-      !trimmedId ||
-      trimmedId === "__feed__" ||
-      !trimmedName ||
-      seen.has(trimmedId)
-    )
-      continue;
-    seen.add(trimmedId);
-    out.push({ id: trimmedId, name: trimmedName });
-  }
-  return out;
-}
-
 /* ================= 分类总览（Tab 全量列表） ================= */
 export default function CategoryNew({
   wide,
@@ -146,7 +95,7 @@ export default function CategoryNew({
   );
   const { lineEpoch, activeSource, capabilities } = useSourceState();
   const { accountScope, accountGeneration } = useAccountScope();
-  const { preferences, blockReason } = useContentPreferences();
+  const { preferences } = useContentPreferences();
   const filtering =
     !preferences.paused &&
     (preferences.blockedTags.length > 0 || preferences.hideUntagged);
@@ -354,11 +303,47 @@ export default function CategoryNew({
   const [activeTab, setActiveTab] = useState(0);
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
+  const tabStripRef = useRef<HTMLDivElement>(null);
+  const underlineRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (activeTab >= tabs.length) setActiveTab(0);
   }, [tabs.length, activeTab]);
 
+  // 手势/点击切换频道后：把选中 pill 横向滚动到条内居中可见，并让共享金色指示条平滑平移到选中项。
+  useLayoutEffect(() => {
+    const rail = tabStripRef.current;
+    if (!rail) return;
+    const pills = [...rail.querySelectorAll("button")];
+    const pill = pills[activeTab];
+    if (!pill) return;
+    const maxLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const target = pill.offsetLeft - (rail.clientWidth - pill.offsetWidth) / 2;
+    rail.scrollLeft = Math.max(0, Math.min(maxLeft, target));
+    const underline = underlineRef.current;
+    if (underline) {
+      underline.style.left = `${pill.offsetLeft}px`;
+      underline.style.width = `${pill.offsetWidth}px`;
+    }
+  }, [activeTab, tabs.length]);
+
   const activeChannel = tabs[Math.min(activeTab, tabs.length - 1)];
+  const activeChannelId = activeChannel?.id;
+
+  // 已访问过的频道常驻挂载、非当前项用 CSS 隐藏，各自列表/滚动/排序得以保留且不重拉；
+  // 超出常驻上限时淘汰最久未用的频道。
+  const [visitedIds, setVisitedIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!activeChannelId) return;
+    setVisitedIds((prev) => {
+      const rest = prev.filter((x) => x !== activeChannelId);
+      const next = [...rest, activeChannelId];
+      return next.length > KEEPALIVE_MAX ? next.slice(next.length - KEEPALIVE_MAX) : next;
+    });
+  }, [activeChannelId]);
+
+  const renderedChannels = tabs.filter(
+    (t) => t.id === activeChannelId || visitedIds.includes(t.id),
+  );
 
   const channelScope = JSON.stringify([
     activeSource?.id ?? "",
@@ -369,17 +354,6 @@ export default function CategoryNew({
     lineEpoch,
   ]);
 
-  const serverSorts = useMemo<CatalogSortTab[]>(
-    () =>
-      (activeChannel?.sorts ?? [])
-        .map((sort) => resolveCatalogSortTab(sort, tr))
-        .filter((tab) => tab.key),
-    [activeChannel?.sorts],
-  );
-  const hasServerSorts =
-    !activeChannel || activeChannel.kind === "feed"
-      ? false
-      : serverSorts.length > 0;
   const listSorts = useMemo<CatalogSortTab[]>(
     () =>
       (activeSource?.catalog?.sorts ?? [])
@@ -387,16 +361,6 @@ export default function CategoryNew({
         .filter((tab) => tab.key),
     [activeSource?.catalog?.sorts],
   );
-  const hasListSorts =
-    !activeChannel || activeChannel.kind === "feed"
-      ? false
-      : listSorts.length > 0;
-
-  const [serverSort, setServerSort] = useState("");
-  const [orderSort, setOrderSort] = useState("");
-  const [metricSort, setMetricSort] = useState<VideoSortMetric>("default");
-  const [metricDirection, setMetricDirection] =
-    useState<VideoSortDirection>("desc");
 
   /* 第二行 tab 区下滑展开分类网格；一行三个，再滑上收起。 */
   const [gridExpanded, setGridExpanded] = useState(false);
@@ -429,129 +393,22 @@ export default function CategoryNew({
     if (!start) return;
     const dy = e.clientY - start.y;
     const dx = e.clientX - start.x;
-    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 18) {
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dy) > 18) {
       if (dy > 0) setGridExpanded(true);
       else setGridExpanded(false);
     }
   };
 
-  useEffect(() => {
-    setServerSort(
-      serverSorts.find((t) => t.isDefault)?.key ?? serverSorts[0]?.key ?? "",
-    );
-    setOrderSort(
-      hasListSorts ? catalogSortDefaultKey(activeSource?.catalog?.sorts) : "",
-    );
-    setMetricSort("default");
-    setMetricDirection("desc");
-  }, [
-    activeChannel?.id,
-    serverSorts,
-    hasListSorts,
-    activeSource?.catalog?.sorts,
-  ]);
-
-  const fetchPage = useCallback(
-    (targetPage: number, sortValue: string, orderValue: string) => {
-      if (!activeChannel)
-        return Promise.resolve({
-          items: [],
-          pagination: { page: targetPage, pages: 1, size: PAGE_SIZE, total: 0 },
-        });
-      if (activeChannel.kind === "post") {
-        const route = activeChannel.id === "__posts__" ? "" : activeChannel.id;
-        return api.postCategory(route, targetPage, PAGE_SIZE, "latest");
-      }
-      if (activeChannel.kind === "feed" || activeChannel.id === "__feed__") {
-        return api.feed(targetPage, PAGE_SIZE);
-      }
-      return api.category(
-        activeChannel.preview?.cate?.trim() || activeChannel.id,
-        targetPage,
-        PAGE_SIZE,
-        hasServerSorts && sortValue ? sortValue : undefined,
-        false,
-        hasListSorts && orderValue ? orderValue : undefined,
-      );
-    },
-    [activeChannel, hasServerSorts, hasListSorts],
-  );
-  const resetKey = `${channelScope}:${activeChannel?.id}:${serverSort}:${orderSort}:${metricSort}:${metricDirection}`;
-  const {
-    items,
-    page,
-    pages,
-    loading,
-    err,
-    autoLoadPaused,
-    loadMore,
-    scroller,
-    sentinel,
-  } = usePaginatedList<VideoCard | Post>({
-    enabled: Boolean(activeChannel) && !paused,
-    filtering,
-    isVisible: (item) =>
-      !blockReason((item as VideoCard).tags ?? (item as Post).tags ?? []),
-    resetKey,
-    rootMargin: "300px",
-    getId: (item) => item.id,
-    request: (next) => fetchPage(next, serverSort, orderSort),
-  });
-
-  const sortedItems = useMemo(() => {
-    if (activeChannel?.kind === "post") return items as Post[];
-    return sortVideosByMetric(
-      items as VideoCard[],
-      metricSort,
-      metricDirection,
-    );
-  }, [items, activeChannel?.kind, metricSort, metricDirection]);
-
-  /* 首屏内容是否就位：骨架空态不播放进场位移动画，避免骨架→卡片的布局跳变与位移叠加 */
-  const hasContent = sortedItems.length > 0;
-
-  const tabRailRef = useRef<HTMLDivElement>(null);
-  /* 手势监听根节点：挂在不随分类重挂载的稳定容器上，避免内容层重建后原生 touchstart 监听器丢失 */
-  const paneHostRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const rail = tabRailRef.current;
-    if (!rail) return;
-    const active = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (active) {
-      active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    }
-  }, [activeTab, tabs.length]);
-
   const goTab = (index: number) => {
     if (index === activeTabRef.current) return;
     setActiveTab(index);
-    if (scroller.current) scroller.current.scrollTop = 0;
   };
-  const channelTabSwipe = useTabSwipe<HTMLDivElement>({
-    rootRef: paneHostRef,
-    tabIndex: Math.max(0, activeTab),
-    tabCount: tabs.length,
-    onTabChange: (index) => goTab(index),
-  });
-
-  const changeMetricSort = (
-    value: VideoSortMetric,
-    direction: VideoSortDirection = "desc",
-  ) => {
-    if (value === metricSort && direction === metricDirection) return;
-    if (scroller.current) scroller.current.scrollTop = 0;
-    setMetricSort(value);
-    setMetricDirection(direction);
-  };
-
   const switchTab = (index: number) => goTab(index);
 
   const retryBlocked = () => {
     if (!block || block.busy || gate.first() !== block || !active) return;
     if (block.target === DIRECTORY) loadRuntimeCategories();
   };
-
-  const isPostChannel = activeChannel?.kind === "post";
 
   return (
     <div className="ios-page absolute inset-0 bg-bg flex flex-col hghubx-new-pane">
@@ -630,7 +487,7 @@ export default function CategoryNew({
           style={{ height: "auto" }}
         >
           <div
-            ref={tabRailRef}
+            ref={tabStripRef}
             className="ios-channel-tab-strip flex items-center scroll-x custom-tab"
             style={{ gap: 10, flex: 1, minWidth: 0 }}
             onTouchStart={onTabTouchStart}
@@ -643,12 +500,12 @@ export default function CategoryNew({
                 aria-pressed={activeTab === idx}
                 key={tab.id}
                 onClick={() => switchTab(idx)}
-                style={{ padding: 0 }}
                 className="ios-filter-pill ios-category-channel-tab shrink-0"
               >
                 {tab.label}
               </Button>
             ))}
+            <span ref={underlineRef} className="channel-tab-underline" aria-hidden="true" />
           </div>
           <Button
             className="ios-layout-toggle"
@@ -714,186 +571,64 @@ export default function CategoryNew({
         </div>
       )}
 
-      <div
-        ref={paneHostRef}
-        className={`category-pane-host${activeSubEntry === "home" ? "" : " is-hidden"}`}
-      >
-      {activeSubEntry === "home" && (
-        <div
-          className={`category-pane${hasContent ? " category-pane-enter" : ""}`}
-        >
-        <div
-          ref={scroller}
-          {...channelTabSwipe}
-          style={{
-            touchAction: "pan-y",
-            paddingTop: 0,
-            paddingLeft: "15px",
-            paddingRight: "15px",
-          }}
-          className="category-cover-surface flex-1 scroll-y pt-3.5 pb-8"
-          aria-busy={loading}
-        >
-          {!paused && categoriesVerification && (
-            <ErrorRecoveryActions
-              siteAccessOnly
-              compact
-              error={categoriesVerification}
-              onRetry={loadRuntimeCategories}
-              recoveryKey={runtimeCategoriesScope}
-              className="mb-3 justify-start"
-            />
-          )}
-
-          {activeChannel && !err && !loading && sortedItems.length === 0 ? (
-            <Empty
-              icon={<activeChannel.Icon size={26} />}
-              title={tr("category.noContent")}
-              action={tr("common.refresh")}
-              onAction={() => void loadMore(true)}
-            />
-          ) : null}
-
-          {err && sortedItems.length === 0 ? (
-            <Empty
-              icon={
-                activeChannel ? (
-                  <activeChannel.Icon size={26} />
-                ) : (
-                  <IFilm size={26} />
-                )
-              }
-              title={tr("common.loadFailed")}
-              sub={err}
-              action={tr("common.retry")}
-              onAction={() => void loadMore(true)}
-            >
-              <ErrorRecoveryActions
-                variant="surface"
-                error={err}
-                disabled={loading}
-                onRetry={() => void loadMore(true)}
-                recoveryKey={resetKey}
-                className="mt-3"
-              />
-            </Empty>
-          ) : null}
-
-          {sortedItems.length > 0 &&
-            (isPostChannel ? (
-              <FilteredContent
-                items={sortedItems as Post[]}
-                scopeKey={`post:${activeChannel.id}`}
+      {activeSubEntry === "home" && activeChannel && (
+        <>
+          {renderedChannels.map((channel) => {
+            const isActive = channel.id === activeChannelId;
+            const channelIndex = tabs.findIndex((t) => t.id === channel.id);
+            return (
+              <div
+                key={channel.id}
+                className="category-pane-host-wrap"
+                style={{ display: isActive ? undefined : "none" }}
               >
-                {(visible) => (
-                  <VirtualMediaGrid
-                    items={visible}
-                    scopeKey={`post:${activeChannel.id}`}
-                    getKey={(p) => p.id}
-                    renderItem={(p) => (
-                      <MediaCard
-                        itemId={p.id}
-                        title={p.title}
-                        cover={p.cover}
-                        coverFallbacks={p.cover_fallbacks}
-                        coverRole="post"
-                        subtitle={tr("common.views", fmt(p.hot))}
-                        onOpenId={handleOpenPost}
-                      />
-                    )}
-                  />
-                )}
-              </FilteredContent>
-            ) : layoutMode === "list" ? (
-              <div className="ios-category-list">
-                {(sortedItems as VideoCard[]).map((v, index) => (
-                  <RowCard
-                    key={v.id}
-                    v={v}
-                    layout="row"
-                    priority={index < 2}
-                    onOpenVideo={(target) =>
-                      push({
-                        kind: "feed",
-                        videoIds: (sortedItems as VideoCard[]).map((x) => x.id),
-                        index: (sortedItems as VideoCard[]).findIndex(
-                          (x) => x.id === target.id,
-                        ),
-                        title: activeChannel.label,
-                      })
-                    }
-                  />
-                ))}
+                <ChannelPane
+                  channel={channel}
+                  wide={wide}
+                  active={isActive}
+                  paused={paused}
+                  filtering={filtering}
+                  scopeKey={channelScope}
+                  listSorts={listSorts}
+                  layoutMode={layoutMode}
+                  onOpenPost={handleOpenPost}
+                  onOpenVideo={(videoIds, index, title) =>
+                    push({ kind: "feed", videoIds, index, title })
+                  }
+                  onSwitchChannel={switchTab}
+                  tabIndex={channelIndex}
+                  tabCount={tabs.length}
+                />
               </div>
-            ) : (
-              <Masonry
-                videos={sortedItems as VideoCard[]}
-                wide={wide}
-                scopeKey={activeChannel.id}
-                onOpen={(v, visible) =>
-                  push({
-                    kind: "feed",
-                    videoIds: visible.map((x) => x.id),
-                    index: visible.findIndex((x) => x.id === v.id),
-                    title: activeChannel.label,
-                  })
-                }
-              />
-            ))}
-
-          {loading && sortedItems.length === 0 && (
-            <PosterGridSkeleton count={wide ? 10 : 6} wide={wide} />
-          )}
-
-          <div ref={sentinel} className="h-10" aria-hidden="true" />
-          {loading && sortedItems.length > 0 && (
-            <div className="flex justify-center py-3">
-              <Loader className="w-6 h-6" />
-            </div>
-          )}
-          {!loading &&
-            !err &&
-            activeChannel &&
-            (metricSort === "default" ? page >= pages : false) &&
-            sortedItems.length > 0 && (
-              <div className="text-center text-[12px] text-dim py-3">
-                {tr("category.youveReachedTheEnd")}
-              </div>
-            )}
-        </div>
-        </div>
-      )}
-      </div>
-
-      {activeSubEntry === "home" && (hasServerSorts || hasListSorts) && (
-        <div className="shrink-0 px-4 pb-2 flex items-center gap-2">
-          {hasServerSorts && (
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 scroll-x">
-              {serverSorts.map((tab) => (
-                <Button
-                  aria-pressed={serverSort === tab.key}
-                  key={tab.key}
-                  onClick={() => setServerSort(tab.key)}
-                  className="ios-filter-pill shrink-0"
-                >
-                  {tab.name}
-                </Button>
-              ))}
-            </div>
-          )}
-          <VideoSortMenu
-            value={metricSort}
-            direction={metricDirection}
-            onChange={changeMetricSort}
-            serverOptions={hasListSorts ? listSorts : undefined}
-            serverValue={orderSort}
-            onServerChange={hasListSorts ? setOrderSort : undefined}
-          />
-        </div>
-      )}
-      {activeSubEntry === "home" && (
-        <ScrollEdgeButtons target={scroller} inset="tab" active={active} />
+            );
+          })}
+        </>
       )}
     </div>
   );
+}
+
+/** Drop malformed, reserved, or duplicate runtime categories; the overview keeps manifest channels. */
+function sanitizeRuntimeCategories(items: unknown): SourceCategory[] {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set<string>();
+  const out: SourceCategory[] = [];
+  for (const item of items) {
+    if (out.length >= MAX_RUNTIME_CATEGORIES) break;
+    const id = (item as { id?: unknown } | null)?.id;
+    const name = (item as { name?: unknown } | null)?.name;
+    if (typeof id !== "string" || typeof name !== "string") continue;
+    const trimmedId = id.trim();
+    const trimmedName = name.trim();
+    if (
+      !trimmedId ||
+      trimmedId === "__feed__" ||
+      !trimmedName ||
+      seen.has(trimmedId)
+    )
+      continue;
+    seen.add(trimmedId);
+    out.push({ id: trimmedId, name: trimmedName });
+  }
+  return out;
 }

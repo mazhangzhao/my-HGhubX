@@ -19,6 +19,11 @@ const VIDEO_STATES = ["连载", "完结", "原创", "推荐"];
 const AUTHOR_NAMES = ["南风工作室", "拾光映像", "远山动画", "青柠社", "灯塔出品"];
 const POST_AUTHOR_NAMES = ["小夏", "阿澈", "晚晚", "木棉", "北岛"];
 
+// 演示封面：竖屏常规封面；下列频道使用横屏封面，便于测试横版适配。
+const PORTRAIT_COVER = "https://p3-novel.byteimg.com/novel-pic/7c52d1329908eca3cc76730a380e0fe9~tplv-shrink:640:0.webp";
+const LANDSCAPE_COVER = "https://img1.baidu.com/it/u=234381394,1240217046&fm=253&fmt=auto&app=120&f=JPEG?w=1423&h=800";
+const LANDSCAPE_CHANNELS = ["recommend"];
+
 function seedOf(text) {
   let h = 0;
   for (const ch of String(text)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -29,7 +34,14 @@ function pick(seed, arr) {
   return arr[seed % arr.length];
 }
 
+function mockDate(seed) {
+  const d = new Date(Date.now() - (seed % 30) * 86400000);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 function mockVideos(key, size) {
+  const useLandscape = LANDSCAPE_CHANNELS.includes(key);
   const out = [];
   for (let i = 0; i < size; i++) {
     const seed = seedOf(`${key}#${i}`);
@@ -38,7 +50,7 @@ function mockVideos(key, size) {
     out.push({
       id: seed % 1000000 + 1,
       title,
-      cover: `https://picsum.photos/seed/${key}-${i}/400/560`,
+      cover: useLandscape ? LANDSCAPE_COVER : PORTRAIT_COVER,
       cover_fallbacks: [],
       description: `「${title}」演示占位描述，用于分类页预览。`,
       tags,
@@ -52,6 +64,7 @@ function mockVideos(key, size) {
       comment_count: (seed % 12) * 40,
       is_finished: seed % 3 === 0,
       is_original: seed % 2,
+      created_at: mockDate(seed),
       author: { id: seed % 500 + 1, name: pick(seed + 2, AUTHOR_NAMES) },
     });
   }
@@ -171,6 +184,9 @@ const MOCK_PURE_DATA = {
     states: VIDEO_STATES,
     authors: AUTHOR_NAMES,
     postAuthors: POST_AUTHOR_NAMES,
+    portraitCover: PORTRAIT_COVER,
+    landscapeCover: LANDSCAPE_COVER,
+    landscapeChannels: LANDSCAPE_CHANNELS,
   },
 };
 
@@ -242,14 +258,18 @@ export function buildMockInitScript() {
   function __pick(seed, arr) { return arr[seed % arr.length]; }
   function __mockVideos(key, size) {
     const s = __MOCK_DATA__.seeds;
+    const useLandscape = s.landscapeChannels.indexOf(key) !== -1;
     const out = [];
     for (let i = 0; i < size; i++) {
       const seed = __seedOf(key + "#" + i);
       const title = __pick(seed, s.videoTitles);
       const tags = [__pick(seed, s.keywords), __pick(seed + 1, s.states)];
+      const d = new Date(Date.now() - (seed % 30) * 86400000);
+      const p2 = (n) => String(n).padStart(2, "0");
+      const created_at = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
       out.push({
         id: seed % 1000000 + 1, title,
-        cover: "https://picsum.photos/seed/" + key + "-" + i + "/400/560",
+        cover: useLandscape ? s.landscapeCover : s.portraitCover,
         cover_fallbacks: [],
         description: "「" + title + "」演示占位描述，用于分类页预览。",
         tags,
@@ -263,6 +283,7 @@ export function buildMockInitScript() {
         comment_count: (seed % 12) * 40,
         is_finished: seed % 3 === 0,
         is_original: seed % 2,
+        created_at,
         author: { id: seed % 500 + 1, name: __pick(seed + 2, s.authors) },
       });
     }

@@ -95,3 +95,9 @@ export function formatTimestamp(raw?: string | number | null, nowMs: number = Da
 
   return text;
 }
+
+/** 只取日期部分 YYYY-MM-DD；无效/缺失返回空串。 */
+export function formatDay(raw?: string | number | null): string {
+  const text = formatTimestamp(raw);
+  return text.length >= 10 ? text.slice(0, 10) : text;
+}

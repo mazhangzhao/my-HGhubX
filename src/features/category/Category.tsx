@@ -5,6 +5,11 @@ import { usePreferences } from "../../shared/model/store";
 
 const CategoryNew = lazy(() => import("./new/CategoryNew"));
 const CategoryLegacy = lazy(() => import("./legacy/CategoryLegacy"));
+/* 单频道栈页（从分类总览点进某个频道）：上游原版实现位于 legacy；
+   新版总览在页内切频道、不进独立栈页，兜底复用上游栈页。 */
+const LegacyChannelPage = lazy(() =>
+  import("./legacy/CategoryLegacy").then((m) => ({ default: m.ChannelPage })),
+);
 
 export const CHANNELS: readonly {
   cate: string;
@@ -36,22 +41,25 @@ function Category({ wide, active }: CategoryProps) {
   );
 }
 
-/** Standalone channel preview used by the legacy channel-swipe test harness. */
+/** 单频道栈页：把 cate/name/onBack 透传给 legacy 上游原版频道列表。 */
 export function ChannelPage({
   cate,
   name,
   onBack,
   wide,
+  sorts,
 }: {
   cate: string;
   name: string;
   onBack?: () => void;
   wide: boolean;
+  sorts?: readonly import("../../shared/api/api").CatalogSort[];
 }) {
-  void cate;
-  void name;
-  void onBack;
-  return <Category wide={wide} active />;
+  return (
+    <Suspense fallback={<CategoryLoading />}>
+      <LegacyChannelPage cate={cate} name={name} onBack={onBack ?? (() => undefined)} wide={wide} sorts={sorts} />
+    </Suspense>
+  );
 }
 
 export default Category;

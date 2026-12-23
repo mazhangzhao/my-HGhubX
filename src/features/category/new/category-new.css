@@ -27,21 +27,23 @@ html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-co
 .ios-layout-toggle:active { scale:.95; }
 .ios-layout-toggle svg { width:18px; height:18px; }
 
-/* 第二行频道：经典下划线风格，选中态用底部金色下划线标识，去掉背景圆/胶囊 */
+/* 第二行频道：经典下划线风格，共享一条金色指示条随选中项平滑平移，去掉背景圆/胶囊 */
+html .ios-channel-tab-strip { position:relative; }
 html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab,
 html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab {
   min-height:0;
   min-block-size:0;
-  padding:6px 4px;
+  padding:6px 4px 10px;
+  align-items:flex-start;
   border:0;
   border-radius:0;
   background:transparent !important;
   color:var(--cat-muted);
   font-size:13px;
   font-weight:500;
+  line-height:1.35;
   position:relative;
   overflow:visible;
-  border-bottom:2px solid transparent;
   box-shadow:none;
 }
 html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab::after,
@@ -50,14 +52,30 @@ html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pre
 html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pressed="true"] {
   background:transparent !important;
   border:0 !important;
-  border-bottom:2px solid var(--cat-gold) !important;
   color:var(--cat-txt) !important;
   font-weight:700;
   box-shadow:none !important;
 }
+/* 共享选中指示条：left/width 由父级按选中 pill 位置写入，transition 负责平滑平移与伸缩 */
+.channel-tab-underline {
+  position:absolute;
+  left:0;
+  bottom:1px;
+  width:0;
+  height:2px;
+  border-radius:2px;
+  background:var(--cat-gold);
+  pointer-events:none;
+  transition:left .26s cubic-bezier(.4,0,.2,1), width .26s cubic-bezier(.4,0,.2,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .channel-tab-underline { transition:none; }
+}
 
 /* 分类内容层：切换分类时平滑淡入，替代生硬跳变 */
 /* host 为不随分类重挂载的稳定容器，手势监听挂在此层，避免内容层重建后监听器丢失 */
+/* 常驻包裹层：已访问频道常驻挂载，非当前频道由内联 display:none 隐藏；需与 host 同样占满剩余高度。 */
+.category-pane-host-wrap { position:relative; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
 .category-pane-host { position:relative; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
 .category-pane-host.is-hidden { display:none; }
 .category-pane { position:relative; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
@@ -83,9 +101,23 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 /* 网格封面圆角（调小） */
 .hghubx-new-pane .ios-media-grid .ios-poster-art { border-radius:10px; }
 
-/* 内层图片层：cover 铺满；contain（横图塞进竖框）按图片比例垂直居中，覆盖层贴图片实际区域 */
+/* 内层图片层：cover 铺满 */
 .hghubx-new-pane .ios-poster-art-box { position:absolute; inset:0; display:block; }
-.hghubx-new-pane .ios-poster-art.is-contain .ios-poster-art-box { width:100%; aspect-ratio:var(--art-ratio,3/4); max-height:100%; top:0; bottom:0; margin:auto; }
+/* 横图(contain)：封面框直接按图片自身比例收缩，不再套竖框上下居中留大片空白 */
+.hghubx-new-pane .ios-poster-art.is-contain { aspect-ratio:var(--art-ratio, 16/9); }
+.hghubx-new-pane .ios-poster-art.is-contain .ios-poster-art-box { width:100%; aspect-ratio:auto; max-height:none; top:auto; bottom:auto; margin:0; }
+
+/* 横图卡片：标题最多显示 3 行 */
+.hghubx-new-pane .ios-poster.is-contain .ios-poster-title { -webkit-line-clamp:3; }
+
+/* 封面底部进度行：右侧集数 + 日期成组排列 */
+.hghubx-new-pane .ios-poster-progress-side { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.hghubx-new-pane .ios-poster-progress .ios-poster-date { flex:none; font-size:11px; color:#fff; opacity:.85; }
+/* 标题下方 meta 行：日期贴最右 */
+.hghubx-new-pane .ios-poster-meta .ios-poster-date { flex:0 0 auto; margin-left:auto; font-size:12px; color:var(--cat-sub); }
+/* 列表行：更新信息与日期同行，日期贴右 */
+.hghubx-new-pane .ios-row-card-row-update { display:flex; align-items:center; gap:8px; }
+.hghubx-new-pane .ios-row-card-row-date { flex:0 0 auto; margin-left:auto; font-size:12px; color:var(--cat-sub); }
 
 /* 双角标相连：两个胶囊拼成一个整体 */
 .hghubx-new-pane .ios-poster-badges.is-paired { gap:0; overflow:hidden; }
