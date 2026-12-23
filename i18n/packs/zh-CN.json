@@ -21,7 +21,6 @@
     "account.allSources": "全部视频源",
     "account.allSourcesWithCount": "全部源（{0}）",
     "account.allEpsFinished": "共 {0} 集",
-    "account.allEpsOngoing": "共 {0} 集",
     "account.allWorksShown": "— 已展示全部作品 —",
     "account.any": "不限",
     "account.batchRemove": "批量移除",
