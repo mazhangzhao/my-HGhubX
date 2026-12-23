@@ -178,6 +178,8 @@ type Persist = GuestData & {
   hiddenPlaybackButtons: PlaybackButton[];
   /** OLED burn-in protection: pixel shift on static UI and dimming when paused/idle. */
   oledGuard: boolean;
+  /** Blur list/grid card cover thumbnails (privacy-friendly); default false. */
+  coverBlur: boolean;
   /** 显示新版分类页（本地定制版）；关闭时回退上游原版分类。 */
   newCategory: boolean;
 };
@@ -189,6 +191,7 @@ const DEFAULTS: Persist = {
   balanceVolume: false, fsIdleSecs: 3, startupTab: "home", ambientGlow: false, enhanceMode: "off", enhanceStrength: "standard",
   idleControlsTransparency: 60,
   skipIntroSecs: 0, skipOutroSecs: 0, hlsAdFilter: false, holdSlowEnabled: false, hiddenPlaybackButtons: [], oledGuard: false,
+  coverBlur: false,
   newCategory: true,
 };
 
@@ -312,6 +315,7 @@ function loadPersistWithMeta(): LoadedPersist {
     const holdSlowEnabled = p.holdSlowEnabled === true;
     const hiddenPlaybackButtons = normalizeHiddenPlaybackButtons(p.hiddenPlaybackButtons);
     const oledGuard = p.oledGuard === true;
+    const coverBlur = p.coverBlur === true;
     const newCategory = p.newCategory !== false;
     const idleControlsTransparency = normalizeIdleControlsTransparency(p.idleControlsTransparency);
     // Drop removed playback-wheel keys on upgrade while preserving all user data and preferences.
@@ -345,6 +349,7 @@ function loadPersistWithMeta(): LoadedPersist {
       holdSlowEnabled,
       hiddenPlaybackButtons,
       oledGuard,
+      coverBlur,
       newCategory,
       history: historyResult.items,
     };
@@ -483,6 +488,7 @@ type Store = {
   holdSlowEnabled: boolean; setHoldSlowEnabled: (on: boolean) => void;
   hiddenPlaybackButtons: PlaybackButton[]; setHiddenPlaybackButtons: (buttons: PlaybackButton[]) => void;
   oledGuard: boolean; setOledGuard: (on: boolean) => void;
+  coverBlur: boolean; setCoverBlur: (on: boolean) => void;
   newCategory: boolean; setNewCategory: (on: boolean) => void;
   backgroundPlay: boolean; setBackgroundPlay: (on: boolean) => void;
   autoPip: boolean; setAutoPip: (on: boolean) => void;
@@ -620,6 +626,7 @@ export type PreferencesState = Pick<
   | "holdSlowEnabled" | "setHoldSlowEnabled"
   | "hiddenPlaybackButtons" | "setHiddenPlaybackButtons"
   | "oledGuard" | "setOledGuard"
+  | "coverBlur" | "setCoverBlur"
   | "newCategory" | "setNewCategory"
   | "backgroundPlay" | "setBackgroundPlay"
   | "autoPip" | "setAutoPip"
@@ -1516,6 +1523,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setOledGuard = useCallback((on: boolean) => {
     setP((s) => ({ ...s, oledGuard: on }));
   }, []);
+  const setCoverBlur = useCallback((on: boolean) => {
+    setP((s) => ({ ...s, coverBlur: on }));
+  }, []);
   const setNewCategory = useCallback((on: boolean) => {
     setP((s) => ({ ...s, newCategory: on }));
   }, []);
@@ -1609,6 +1619,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     holdSlowEnabled: p.holdSlowEnabled, setHoldSlowEnabled,
     hiddenPlaybackButtons: p.hiddenPlaybackButtons, setHiddenPlaybackButtons,
     oledGuard: p.oledGuard, setOledGuard,
+    coverBlur: p.coverBlur, setCoverBlur,
     newCategory: p.newCategory, setNewCategory,
     backgroundPlay, setBackgroundPlay,
     autoPip, setAutoPip,
@@ -1641,6 +1652,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     p.holdSlowEnabled, setHoldSlowEnabled,
     p.hiddenPlaybackButtons, setHiddenPlaybackButtons,
     p.oledGuard, setOledGuard,
+    p.coverBlur, setCoverBlur,
     p.newCategory, setNewCategory,
     backgroundPlay, setBackgroundPlay,
     autoPip, setAutoPip,

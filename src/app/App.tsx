@@ -1947,6 +1947,7 @@ const App = memo(function App() {
   useLocale();
   const { stack, push, pop } = useNavigationStack();
   const { setTab } = useNavigationActions();
+  const { coverBlur } = usePreferences();
   const { fs, setFs, clean, locked } = usePlaybackChrome();
   const { loginOpen, setLoginOpen } = useLoginModal();
   const { capabilities, sourceState, sourceStateStatus, activeSource, refreshSourceState } = useSourceState();
@@ -2001,6 +2002,13 @@ const App = memo(function App() {
     setLanOpen(true);
   }, []);
   const rootOverlayOpen = sourceSwitcherOpen || sourceManagerOpen || linePickerOpen || proxySettingsOpen || siteAccessOpen || shortcutsOpen || lanOpen;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (coverBlur) root.dataset.coverBlur = "on";
+    else delete root.dataset.coverBlur;
+    return () => { delete root.dataset.coverBlur; };
+  }, [coverBlur]);
 
   useEffect(() => {
     const root = document.documentElement;
