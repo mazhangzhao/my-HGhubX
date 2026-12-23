@@ -325,6 +325,8 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const [selectedFavKeys, setSelectedFavKeys] = useState<string[]>([]);
   const [managing, setManaging] = useState(false);
   const [localQuery, setLocalQuery] = useState("");
+  /* 收藏筛选弹框内的搜索草稿：编辑时先改草稿，点“完成”才提交为 localQuery。 */
+  const [draftQuery, setDraftQuery] = useState("");
   const localSearchRef = useRef<HTMLInputElement>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -346,7 +348,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       setManaging(false);
       setSelectedIds([]);
       setSelectedFavKeys([]);
-      setLocalQuery("");
+      setLocalQuery(""); setDraftQuery("");
     },
   });
   const [blockedPrompt, setBlockedPrompt] = useState<{
@@ -690,6 +692,11 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       document.removeEventListener("keydown", closeOnEscape, true);
     };
   }, [filterMenuOpen]);
+
+  /* 打开收藏筛选时，把当前关键词回填到草稿，避免重开弹框丢失上次输入。 */
+  useEffect(() => {
+    if (filterMenuOpen) setDraftQuery(localQuery);
+  }, [filterMenuOpen, localQuery]);
 
   useEffect(() => {
     setFilterMenuOpen(false);
@@ -2034,7 +2041,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       setManaging(false);
       setSelectedIds([]);
       setSelectedFavKeys([]);
-      setLocalQuery("");
+      setLocalQuery(""); setDraftQuery("");
       setRemoveOpen(false);
       setRemoveError("");
       setClearHistoryOpen(false);
@@ -2142,7 +2149,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
         setClearHistoryOpen(false);
         setManaging(false);
         setSelectedIds([]);
-        setLocalQuery("");
+        setLocalQuery(""); setDraftQuery("");
         toast(tr("account.watchHistoryCleared"), "info");
       }
     } catch (error) {
@@ -2184,12 +2191,12 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
 
   const segmentedTabs = (
     <SegmentedControl
-      className={`${compactDesktop ? "" : "mt-4"} ${!isMobile ? "is-compact" : ""} shrink-0`.trim()}
+      className={`${!isMobile ? "is-compact" : ""} shrink-0`.trim()}
       aria-label={tr("account.myLibrary")}
       activeIndex={tabIndex}
     >
       {([["fav", tr("account.favorites")], ["history", tr("account.watchHistory")]] as const).map(([k, l]) => (
-        <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>{l}</Button>
+        <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); setDraftQuery(""); }}>{l}</Button>
       ))}
     </SegmentedControl>
   );
@@ -2235,7 +2242,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
           <div className="ios-filter-menu-section">
             <span className="ios-filter-menu-title">{tr("account.favoriteContentType")}</span>
             <Button data-favorite-kind-option="video" role="menuitemradio" aria-checked={favKind === "video"}
-              onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+              onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); setDraftQuery(""); }}>
               <span>{tr("common.video")}</span>
               <span className="ios-filter-menu-side">
                 {favKind === "video" && <ICheck size={13} strokeWidth={2.2} aria-hidden="true" />}
@@ -2244,7 +2251,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             </Button>
             {anyPostsSupported && (
               <Button data-favorite-kind-option="post" role="menuitemradio" aria-checked={favKind === "post"}
-                onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+                onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); setDraftQuery(""); }}>
                 <span>{tr("common.posts")}</span>
                 <span className="ios-filter-menu-side">
                   {favKind === "post" && <ICheck size={13} strokeWidth={2.2} aria-hidden="true" />}
@@ -2551,18 +2558,18 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             {segmentedTabs}
             {favSourceSelect}
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              {((tab === "fav" && !favoriteStateUnknown && hasActiveFavItems) || (tab === "history" && history.length > 0)) && (
-                <LocalSearchInput
-                  ref={localSearchRef}
-                  value={localQuery}
-                  onChange={setLocalQuery}
-                  placeholder={tr("account.filterLoadedItemsPending")}
-                  ariaLabel={tr("account.filterLoadedItems")}
-                  clearLabel={tr("common.clearFilter")}
-                  className="w-[220px] xl:w-[260px]"
-                  data-library-search=""
-                />
-              )}
+              {/* 搜索框暂隐藏（收藏/历史页）：保留源下拉、筛选、管理按钮，右对齐
+              <LocalSearchInput
+                ref={localSearchRef}
+                value={localQuery}
+                onChange={setLocalQuery}
+                placeholder={tr("account.filterLoadedItemsPending")}
+                ariaLabel={tr("account.filterLoadedItems")}
+                clearLabel={tr("common.clearFilter")}
+                className="w-[220px] xl:w-[260px]"
+                data-library-search=""
+              />
+              */}
               {tab === "fav" && !favoriteStateUnknown && (
                 <>
                   {filterControl}
@@ -2579,12 +2586,13 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             </div>
           </div>
         ) : (
-          <>
+          <div className="mt-3 shrink-0 flex flex-wrap items-center gap-2">
             {segmentedTabs}
 
             {tab === "fav" && !favoriteStateUnknown && (hasAnyFavItems || favSourceSelect) && (
-              <div className="mt-2.5 shrink-0 flex flex-wrap items-center gap-2">
+              <>
                 {favSourceSelect}
+                {/* 搜索框暂隐藏（收藏页）：源下拉靠左，筛选/管理按钮右对齐
                 {hasActiveFavItems && (
                   <LocalSearchInput
                     ref={localSearchRef}
@@ -2597,15 +2605,17 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                     data-library-search=""
                   />
                 )}
+                */}
                 <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                   {filterControl}
                   {desktopRefreshButton}
                   {hasActiveFavItems && manageButton}
                 </div>
-              </div>
+              </>
             )}
             {tab === "history" && history.length > 0 && (
-              <div className="mt-2.5 shrink-0 flex flex-wrap items-center gap-2" role="toolbar" aria-label={tr("account.watchHistoryActions")}>
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto" role="toolbar" aria-label={tr("account.watchHistoryActions")}>
+                {/* 搜索框暂隐藏（历史页）：管理/清空按钮右对齐
                 <LocalSearchInput
                   ref={localSearchRef}
                   value={localQuery}
@@ -2616,13 +2626,12 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                   className="flex-1 min-w-[180px]"
                   data-library-search=""
                 />
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {manageButton}
-                  {clearHistoryButton}
-                </div>
+                */}
+                {manageButton}
+                {clearHistoryButton}
               </div>
             )}
-          </>
+          </div>
         )}
         {hasLocalQuery && (favoritesStillUnknown || unhydratedCount > 0) && (
           <span role="status" data-library-filter-note="" className="mt-1.5 shrink-0 block text-[12px] text-mut">
@@ -2702,7 +2711,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                   ? tr("account.searchingLoadedItemsOnlyNotYet", unhydratedCount)
                   : tr("account.tryAnotherKeywordOrClearThe")}
               action={tr("common.clearFilter")}
-              onAction={() => { setLocalQuery(""); localSearchRef.current?.focus(); }}
+              onAction={() => { setLocalQuery(""); setDraftQuery(""); localSearchRef.current?.focus(); }}
             />
           ) : filterFailedIds.length ? (
             <Empty icon={<IStar size={24} />} title={tr("account.failedToLoadFavorites")}
@@ -2713,7 +2722,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                 : favFilter === "watched" ? tr("account.noCaughtUpFavorites")
                   : favSeriesFilter === "finished" ? tr("account.noCompletedFavorites") : tr("account.noOngoingFavorites")}
               sub={tr("account.noFavoritesMatchTheCurrentFilters")}
-              action={tr("account.showAllFavorites")} onAction={() => { setFavFilter("all"); setFavSeriesFilter("all"); setLocalQuery(""); }} />
+              action={tr("account.showAllFavorites")} onAction={() => { setFavFilter("all"); setFavSeriesFilter("all"); setLocalQuery(""); setDraftQuery(""); }} />
           ) : failed.length ? (
             <Empty icon={tab === "fav" ? <IStar size={24} /> : <IClock size={24} />}
               title={tab === "fav" ? tr("account.failedToLoadFavorites") : tr("account.failedToLoadWatchHistory")}
@@ -2764,12 +2773,25 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
               entries[next]?.focus();
             }
           }} className="px-4 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="flex flex-col gap-1.5 pb-2">
+              <span className="text-[12.5px] font-semibold text-mut">{tr("common.search")}</span>
+              <LocalSearchInput
+                ref={localSearchRef}
+                value={draftQuery}
+                onChange={setDraftQuery}
+                placeholder={tr("account.filterLoadedItemsPending")}
+                ariaLabel={tr("account.filterLoadedItems")}
+                clearLabel={tr("common.clearFilter")}
+                className="w-full"
+                data-library-search=""
+              />
+            </div>
             <div className="flex flex-col gap-1 pb-1">
               <span className="text-[12.5px] font-semibold text-mut">{tr("account.favoriteContentType")}</span>
               <Button key="sheet-kind-video" data-favorite-kind-option="video" role="menuitemradio" aria-checked={favKind === "video"}
                 style={{ minHeight: 44 }}
                 className={`w-full min-h-11 px-3 rounded-[12px] flex items-center justify-between gap-3 text-[14px] ${favKind === "video" ? "bg-pc text-on-pc font-bold" : "bg-transparent text-on font-semibold"}`}
-                onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+                onClick={() => { setFavKind("video"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); setDraftQuery(""); }}>
                 <span>{tr("common.video")}</span>
                 <span className={`inline-flex items-center gap-1.5 tabular-nums text-[13px] ${favKind === "video" ? "text-current" : "text-mut"}`}>
                   {favKind === "video" && <ICheck size={14} strokeWidth={2.2} aria-hidden="true" />}
@@ -2780,7 +2802,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                 <Button key="sheet-kind-post" data-favorite-kind-option="post" role="menuitemradio" aria-checked={favKind === "post"}
                   style={{ minHeight: 44 }}
                   className={`w-full min-h-11 px-3 rounded-[12px] flex items-center justify-between gap-3 text-[14px] ${favKind === "post" ? "bg-pc text-on-pc font-bold" : "bg-transparent text-on font-semibold"}`}
-                  onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>
+                  onClick={() => { setFavKind("post"); setFavFilter("all"); setFavSeriesFilter("all"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); setDraftQuery(""); }}>
                   <span>{tr("common.posts")}</span>
                   <span className={`inline-flex items-center gap-1.5 tabular-nums text-[13px] ${favKind === "post" ? "text-current" : "text-mut"}`}>
                     {favKind === "post" && <ICheck size={14} strokeWidth={2.2} aria-hidden="true" />}
@@ -2847,7 +2869,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             </>)}
           </div>
           <div className="px-4 pt-3 pb-5 shrink-0">
-            <Button variant="primary" style={{ minHeight: 44 }} onClick={() => setFilterMenuOpen(false)}
+            <Button variant="primary" style={{ minHeight: 44 }} onClick={() => { setLocalQuery(draftQuery); setFilterMenuOpen(false); }}
               className="w-full min-h-11 rounded-(--r-ctl) px-4 text-[14px] font-semibold">
               {tr("common.done")}
             </Button>

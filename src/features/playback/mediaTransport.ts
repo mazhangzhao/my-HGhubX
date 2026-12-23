@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { isLinuxWebKit, LOCAL, platform, playlist } from "../../shared/api/api";
+import { isLinuxWebKit, isWebHost, LOCAL, platform, playlist } from "../../shared/api/api";
 import { tr } from "../../shared/i18n";
 
 type PlaybackSource = { engine: "hls.js" | "native"; url: string; route: string };
@@ -41,8 +41,10 @@ export function playbackSource(src: string, hlsSupported: boolean, preferDirect 
   } catch { /* An unwrapped source is passed intact to the local media route. */ }
   if (!route) {
     direct = isDirectMediaUrl(src, preferDirect);
-    const url = direct ? `${LOCAL}/seg?u=${encodeURIComponent(src)}` : playlist(src);
-    route = url.slice(LOCAL.length);
+    const url = direct
+      ? (isWebHost ? src : `${LOCAL}/seg?u=${encodeURIComponent(src)}`)
+      : playlist(src);
+    route = isWebHost ? "" : url.slice(LOCAL.length);
     return { engine: hlsSupported && !direct ? "hls.js" : "native", url, route };
   }
   const url = `${LOCAL}${route}`;

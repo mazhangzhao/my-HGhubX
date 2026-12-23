@@ -53,8 +53,8 @@ function ScoreBadge({ score }: { score: number }) {
   </span> : null;
 }
 
-export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks, coverSourceId, sourceTag, subtitle, badge, badgeTone = "default", cornerBadges, episode, progress, progressLabel, score, dateLabel, priority = false, fetchPriority, itemId, itemKey, onOpen, onOpenId, onOpenKey, blockedReason, onLongPress, onLongPressId, onLongPressKey, selectionMode = false, selected = false, coverRole = "video" }: {
-  title: string; cover: string; coverFallbacks?: readonly string[]; coverSourceId?: string | null; sourceTag?: string; subtitle?: string; badge?: string; badgeTone?: "default" | "update"; cornerBadges?: readonly CornerBadge[]; episode?: string; progress?: string; progressLabel?: string; score?: number; dateLabel?: string; priority?: boolean; fetchPriority?: "high" | "low" | "auto"; itemId?: number; itemKey?: string; onOpen?: () => void; onOpenId?: (id: number) => void; onOpenKey?: (key: string) => void; blockedReason?: string | null;
+export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks, coverSourceId, sourceTag, subtitle, badge, badgeTone = "default", cornerBadges, episode, progress, progressLabel, score, dateLabel, dateMetaRight = false, priority = false, fetchPriority, itemId, itemKey, onOpen, onOpenId, onOpenKey, blockedReason, onLongPress, onLongPressId, onLongPressKey, selectionMode = false, selected = false, coverRole = "video" }: {
+  title: string; cover: string; coverFallbacks?: readonly string[]; coverSourceId?: string | null; sourceTag?: string; subtitle?: string; badge?: string; badgeTone?: "default" | "update"; cornerBadges?: readonly CornerBadge[]; episode?: string; progress?: string; progressLabel?: string; score?: number; dateLabel?: string; dateMetaRight?: boolean; priority?: boolean; fetchPriority?: "high" | "low" | "auto"; itemId?: number; itemKey?: string; onOpen?: () => void; onOpenId?: (id: number) => void; onOpenKey?: (key: string) => void; blockedReason?: string | null;
   onLongPress?: () => void; onLongPressId?: (id: number) => void; onLongPressKey?: (key: string) => void; selectionMode?: boolean; selected?: boolean; coverRole?: CoverRole;
 }) {
   useLocale();
@@ -130,6 +130,8 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
   const hasScore = !selectionMode && typeof score === "number" && Number.isFinite(score) && score > 0;
   const hasCornerBadges = Boolean(cornerBadges && cornerBadges.length > 0);
   const hasBottomMeta = Boolean(episode || progress);
+  /* 网格布局：日期移到标题下方标签行最右；其余布局仍按原条件显示。 */
+  const metaDate = dateMetaRight ? dateLabel : (!progress ? dateLabel : undefined);
   const artStyle: CSSProperties | undefined = isContain && coverRatio
     ? ({ "--art-ratio": String(coverRatio) } as CSSProperties)
     : undefined;
@@ -152,7 +154,7 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
             )}
             <span className="ios-poster-progress-side">
               {episode && <span className="ios-poster-ep">{episode}</span>}
-              {dateLabel && <span className="ios-poster-date">{dateLabel}</span>}
+              {!dateMetaRight && dateLabel && <span className="ios-poster-date">{dateLabel}</span>}
             </span>
           </span>
         )}
@@ -165,12 +167,12 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
       <span className="ios-poster-meta">
         <span className="ios-poster-source" title={sourceTag}>{sourceTag}</span>
         {subtitle && <span className="ios-poster-subtitle">{subtitle}</span>}
-        {!progress && dateLabel && <span className="ios-poster-date">{dateLabel}</span>}
+        {metaDate && <span className="ios-poster-date">{metaDate}</span>}
       </span>
-    ) : subtitle || (!progress && dateLabel) ? (
+    ) : subtitle || metaDate ? (
       <span className="ios-poster-meta">
         {subtitle && <span className="ios-poster-subtitle">{subtitle}</span>}
-        {!progress && dateLabel && <span className="ios-poster-date">{dateLabel}</span>}
+        {metaDate && <span className="ios-poster-date">{metaDate}</span>}
       </span>
     ) : null}
   </Button>;
@@ -201,13 +203,13 @@ export const WaterfallCard = memo(function WaterfallCard({ v, onOpen, onOpenVide
     return <MediaCard title={v.title} cover={v.cover} coverFallbacks={v.cover_fallbacks} coverRole="post" onOpen={handleOpen} priority={priority}
       badge={tr("common.posts")}
       subtitle={v.tags?.slice(0, 2).join(" · ") || tr("common.views", fmt(v.hot))}
-      dateLabel={formatDay(v.created_at)} />;
+      dateLabel={formatDay(v.created_at)} dateMetaRight />;
   }
   return <MediaCard title={v.title} cover={v.cover} coverFallbacks={v.cover_fallbacks} onOpen={handleOpen} priority={priority} score={v.score}
     cornerBadges={videoCornerBadges(v, locale)}
     episode={episodeStatusLabel(v)}
     subtitle={v.tags?.slice(0, 2).join(" · ") || v.author?.name || ""}
-    dateLabel={formatDay(v.created_at ?? v.last_ep_at ?? v.new_at)}
+    dateLabel={formatDay(v.last_ep_at ?? v.new_at)} dateMetaRight
     progress={fmt(v.hot)}
     progressLabel={tr("shared.plays", fmt(v.hot))} />;
 });
@@ -269,7 +271,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
   const badges = videoCornerBadges(v, locale);
   if (layout === "row") {
     const epLabel = episodeStatusLabel(v);
-    const dayLabel = formatDay(v.created_at ?? v.last_ep_at ?? v.new_at);
+    const dayLabel = formatDay(v.last_ep_at ?? v.new_at);
     return <div className="ios-row-card-row" onClick={handleOpen} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpen(); } }}>
       <Button onClick={handleOpen} className="ios-poster ios-row-card-row-cover" aria-label={tr("shared.plays", views)}>
         <span className="ios-poster-art">
@@ -304,7 +306,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
     progress={views}
     progressLabel={tr("shared.plays", views)}
     subtitle={v.tags?.slice(0, 2).join(" · ") || v.author?.name || ""}
-    dateLabel={formatDay(v.created_at ?? v.last_ep_at ?? v.new_at)} />
+    dateLabel={formatDay(v.last_ep_at ?? v.new_at)} />
   </div>;
 });
 

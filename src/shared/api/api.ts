@@ -1,4 +1,4 @@
-import { invoke, type Channel } from "@tauri-apps/api/core";
+import { invoke, isTauri, type Channel } from "@tauri-apps/api/core";
 import { tracePlayback } from "../diagnostics/playbackDiagnostics";
 import type {
   AccountHistoryPage, AccountIdentity, AccountSnapshot, CommentPage, DanmakuAnimeOption, DanmakuEpisodeOption, DanmakuFetchResult, DanmakuMatchResult, DanmakuServerTestResult, Detail, HotSearchVideo, HotTagItem, Paged, PlayInfo, Post, PostCategory, RankItem, SourceCategory, SourcePlaybackCapabilities, TagGroup, TopicCard, TopicDetail, User, UserDirectory, UserProfile, VideoCard,
@@ -64,12 +64,17 @@ export const isMobile = isAndroid || isIos || (isHarmony && !/\bPC\b/i.test(ua))
 export const LOCAL =
   isMacos || isIos || isHarmony ? "hg://localhost" : isLinux ? "http://127.0.0.1:17650" : "http://hg.localhost";
 
+/** 是否运行在非 Tauri 宿主（纯浏览器 / dev 预览 / 测试）：此时没有原生本地媒体代理（hg.localhost），
+ *  封面、播放列表、分片需直连原始远程地址；Tauri 原生 WebView 下为 false，原有代理行为不变。 */
+export const isWebHost = typeof window !== "undefined" && !isTauri();
+
 const SAFE_INLINE_IMAGE = /^data:image\/(?:svg\+xml|png|jpeg|webp|gif)(?:;charset=[^;,]+)?(?:;base64)?,/i;
 
 /** 封面：经本地协议加载或解码（离线示例的静态 data:image 内联图直接透传）；可选附带源 ID 供跨源收藏应用对应解密与防盗链策略。 */
 export const cover = (url?: string, _w = 480, sourceId?: string | null) => {
   if (!url) return "";
   if (SAFE_INLINE_IMAGE.test(url)) return url;
+  if (isWebHost) return url;
   const sid = typeof sourceId === "string" ? sourceId.trim() : "";
   return `${LOCAL}/img?u=${encodeURIComponent(url)}${sid ? `&sid=${encodeURIComponent(sid)}` : ""}`;
 };
@@ -90,8 +95,8 @@ export function coverCandidates(src?: string, fallbacks?: readonly string[], raw
   return out;
 }
 
-/** 播放列表：经本地协议改写分片地址，规避 CORS 与防盗链。 */
-export const playlist = (url: string) => `${LOCAL}/hls?u=${encodeURIComponent(url)}`;
+/** 播放列表：经本地协议改写分片地址，规避 CORS 与防盗链；纯浏览器宿主直连原始地址。 */
+export const playlist = (url: string) => (isWebHost ? url : `${LOCAL}/hls?u=${encodeURIComponent(url)}`);
 
 /* ── 调用封装 ───────────────────────────────────────────── */
 
@@ -1408,6 +1413,7 @@ export const hostOf = (url: string) => {
 
 /* ── 自检：验证 webview → 本地协议 → 上游 的取流链路 ───────── */
 export async function selfTest(): Promise<string> {
+  if (isWebHost) return "skip:web-host";
   const steps: string[] = [];
   try {
     const feed = await api.feed(1, 1);

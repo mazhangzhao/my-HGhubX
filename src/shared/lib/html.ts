@@ -1,4 +1,4 @@
-import { LOCAL } from "../api/api";
+import { isWebHost, LOCAL } from "../api/api";
 import DOMPurify from "dompurify";
 import { isStrictSecurity, setStrictSecurity } from "./securityMode";
 import { getSiteOrigin, setSiteOrigin } from "./siteOrigin";
@@ -90,7 +90,7 @@ function proxyImages(html: string, strict = isStrictSecurity()): string {
       img.remove();
       return;
     }
-    img.setAttribute("src", `${imgPrefix}${encodeURIComponent(src)}`);
+    img.setAttribute("src", isWebHost ? src : `${imgPrefix}${encodeURIComponent(src)}`);
     img.removeAttribute("srcset");
     img.removeAttribute("data-src");
     img.removeAttribute("data-original");

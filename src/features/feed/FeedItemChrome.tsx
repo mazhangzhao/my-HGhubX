@@ -6,7 +6,7 @@ import { fmt } from "../../shared/api/api";
 import type { Post } from "../../shared/api/types";
 import { useNavigationActions, usePreferences, useSourceState, type Toast } from "../../shared/model/store";
 import { isPlaybackButtonAlwaysVisible, type PlaybackButton } from "../../shared/model/playbackControls";
-import { BufferingIndicator, PlaybackProgress, playbackLockRightInset, type PlaybackClock } from "../playback";
+import { BufferingIndicator, PlaybackProgress, PlaybackTime, playbackLockRightInset, type PlaybackClock } from "../playback";
 import {
   IBack, IChevR, IChevronDown, IChevronUp, IComment, IExpand, IFileText,
   IHeart, IHeartF, IList, ILockF, IMore, IPlayF, IStar, IStarF, IVertSwap, IVol, IVolMute,
@@ -427,6 +427,11 @@ const FeedItemChrome = memo(function FeedItemChrome({
                 }} />
               {scrubbing && <ScrubTimePill previewStore={scrubPreview} fallbackPct={legacyPct} duration={duration} />}
             </div>}
+            {isActive && !playbackDisabled && duration > 0 && (
+              <PlaybackTime clock={playbackClock} duration={duration} padMinutes active={progressActive}
+                className="mobile-feed-time block text-right text-[11px] font-medium hg-ink-2 tabular-nums pt-0.5"
+                style={{ marginRight: "calc(var(--feed-sar, var(--sar, 0px)) + 16px)" }} />
+            )}
             {!clean && showPlaybackDock && <div className={mode === "home" && kind === "video" ? "mobile-playback-dock mobile-playback-dock-home" : "mobile-playback-dock"}>
               {showEpisodeControl && (kind === "video" && capabilities.detail.episodes ? <Button aria-label={episodes.length ? tr("feed.episodesTotal", episodes.length) : tr("common.episodes")} onClick={() => setPanel("episodes")} className="mobile-playback-episodes">
                 <IList size={18} /><span>{tr("feed.episodes", episodes.length > 0 ? tr("feed.epsTotal", episodes.length) : "")}</span><IChevronUp size={16} />

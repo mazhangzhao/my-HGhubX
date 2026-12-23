@@ -101,11 +101,21 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 /* 网格封面圆角（调小） */
 .hghubx-new-pane .ios-media-grid .ios-poster-art { border-radius:10px; }
 
+/* 网格卡片撑满同行高度，底部信息行贴卡片底部：标题一行/两行不一时，同排浏览数/标签基线仍齐平 */
+.hghubx-new-pane .ios-media-grid { align-items:stretch; }
+.hghubx-new-pane .ios-media-grid .ios-poster { height:100%; }
+.hghubx-new-pane .ios-media-grid .ios-poster-meta { margin-top:auto; }
+
 /* 内层图片层：cover 铺满 */
 .hghubx-new-pane .ios-poster-art-box { position:absolute; inset:0; display:block; }
 /* 横图(contain)：封面框直接按图片自身比例收缩，不再套竖框上下居中留大片空白 */
 .hghubx-new-pane .ios-poster-art.is-contain { aspect-ratio:var(--art-ratio, 16/9); }
-.hghubx-new-pane .ios-poster-art.is-contain .ios-poster-art-box { width:100%; aspect-ratio:auto; max-height:none; top:auto; bottom:auto; margin:0; }
+.hghubx-new-pane .ios-poster-art.is-contain .ios-poster-art-box { width:100%; height:100%; aspect-ratio:auto; max-height:none; margin:0; }
+/* contain 图片层：绝对定位铺满封面框，object-fit:contain 居中，避免相对收缩在 flex 里高度坍缩成 2px */
+.hghubx-new-pane .ios-image[data-cover-fit="contain"] .ios-image-fg {
+  position:absolute; inset:0; width:100%; height:100%;
+  max-width:100%; max-height:100%; object-fit:contain; border:0;
+}
 
 /* 横图卡片：标题最多显示 3 行 */
 .hghubx-new-pane .ios-poster.is-contain .ios-poster-title { -webkit-line-clamp:3; }
@@ -115,6 +125,10 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 .hghubx-new-pane .ios-poster-progress .ios-poster-date { flex:none; font-size:11px; color:#fff; opacity:.85; }
 /* 标题下方 meta 行：日期贴最右 */
 .hghubx-new-pane .ios-poster-meta .ios-poster-date { flex:0 0 auto; margin-left:auto; font-size:12px; color:var(--cat-sub); }
+/* 标签行：题材·状态标签与日期垂直居中对齐，统一行高避免基线错位 */
+.hghubx-new-pane .ios-poster-meta { align-items:center; }
+.hghubx-new-pane .ios-poster-meta .ios-poster-subtitle,
+.hghubx-new-pane .ios-poster-meta .ios-poster-date { line-height:1.4; }
 /* 列表行：更新信息与日期同行，日期贴右 */
 .hghubx-new-pane .ios-row-card-row-update { display:flex; align-items:center; gap:8px; }
 .hghubx-new-pane .ios-row-card-row-date { flex:0 0 auto; margin-left:auto; font-size:12px; color:var(--cat-sub); }
