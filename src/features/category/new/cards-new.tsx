@@ -191,6 +191,15 @@ function episodeStatusLabel(v: VideoCard): string {
   return ongoing > 0 ? tr("account.updatedToEp", ongoing) : "";
 }
 
+/** 播放量为 0 / 无效值时返回空串，封面不渲染播放量角标。 */
+function hotViews(v: VideoCard): { text: string; label: string } {
+  if (Number(v.hot) > 0) {
+    const text = fmt(v.hot);
+    return { text, label: tr("shared.plays", text) };
+  }
+  return { text: "", label: "" };
+}
+
 export const WaterfallCard = memo(function WaterfallCard({ v, onOpen, onOpenVideo, priority = false }: {
   v: VideoCard; onOpen?: () => void; onOpenVideo?: (v: VideoCard) => void; priority?: boolean;
 }) {
@@ -202,16 +211,17 @@ export const WaterfallCard = memo(function WaterfallCard({ v, onOpen, onOpenVide
   if (isPostCard(v)) {
     return <MediaCard title={v.title} cover={v.cover} coverFallbacks={v.cover_fallbacks} coverRole="post" onOpen={handleOpen} priority={priority}
       badge={tr("common.posts")}
-      subtitle={v.tags?.slice(0, 2).join(" · ") || tr("common.views", fmt(v.hot))}
+      subtitle={v.tags?.slice(0, 2).join(" · ") || (Number(v.hot) > 0 ? tr("common.views", fmt(v.hot)) : undefined)}
       dateLabel={formatDay(v.created_at)} dateMetaRight />;
   }
+  const hot = hotViews(v);
   return <MediaCard title={v.title} cover={v.cover} coverFallbacks={v.cover_fallbacks} onOpen={handleOpen} priority={priority} score={v.score}
     cornerBadges={videoCornerBadges(v, locale)}
     episode={episodeStatusLabel(v)}
     subtitle={v.tags?.slice(0, 2).join(" · ") || v.author?.name || ""}
     dateLabel={formatDay(v.last_ep_at ?? v.new_at)} dateMetaRight
-    progress={fmt(v.hot)}
-    progressLabel={tr("shared.plays", fmt(v.hot))} />;
+    progress={hot.text}
+    progressLabel={hot.label} />;
 });
 
 const getVideoCardKey = (v: VideoCard) => cardIdentityKey(v);
@@ -264,22 +274,25 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
   if (isPostCard(v)) {
     return <div className="ios-row-card"><MediaCard title={v.title} cover={v.cover} coverFallbacks={v.cover_fallbacks} coverRole="post" priority={priority} fetchPriority={fetchPriority} onOpen={handleOpen}
       badge={tr("common.posts")}
-      subtitle={v.tags?.slice(0, 2).join(" · ") || tr("common.views", fmt(v.hot))} />
+      subtitle={v.tags?.slice(0, 2).join(" · ") || (Number(v.hot) > 0 ? tr("common.views", fmt(v.hot)) : undefined)} />
     </div>;
   }
-  const views = fmt(v.hot);
+  const hot = hotViews(v);
+  const views = hot.text;
   const badges = videoCornerBadges(v, locale);
   if (layout === "row") {
     const epLabel = episodeStatusLabel(v);
     const dayLabel = formatDay(v.last_ep_at ?? v.new_at);
     return <div className="ios-row-card-row" onClick={handleOpen} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpen(); } }}>
-      <Button onClick={handleOpen} className="ios-poster ios-row-card-row-cover" aria-label={tr("shared.plays", views)}>
+      <Button onClick={handleOpen} className="ios-poster ios-row-card-row-cover" aria-label={hot.label}>
         <span className="ios-poster-art">
           <Img src={v.cover} fallbacks={v.cover_fallbacks} eager={priority} adaptive />
           <span className="ios-row-card-row-meta">
-            <span className="ios-poster-views">
-              <IPlayF size={11} />{views}
-            </span>
+            {views && (
+              <span className="ios-poster-views">
+                <IPlayF size={11} />{views}
+              </span>
+            )}
           </span>
         </span>
       </Button>
@@ -304,7 +317,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
     cornerBadges={videoCornerBadges(v, locale)}
     episode={episodeStatusLabel(v)}
     progress={views}
-    progressLabel={tr("shared.plays", views)}
+    progressLabel={hot.label}
     subtitle={v.tags?.slice(0, 2).join(" · ") || v.author?.name || ""}
     dateLabel={formatDay(v.last_ep_at ?? v.new_at)} />
   </div>;
