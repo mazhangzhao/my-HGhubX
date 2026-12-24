@@ -155,7 +155,7 @@ export function ChannelPane({
     isVisible: (item) =>
       !blockReason((item as VideoCard).tags ?? (item as Post).tags ?? undefined),
     resetKey,
-    rootMargin: "300px",
+    rootMargin: "750px",
     getId: (item) => item.id,
     request: (next) => fetchPage(next, serverSort, orderSort),
   });
