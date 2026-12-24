@@ -35,6 +35,7 @@ import { focusElement, registerModalElement, useRemoteScope } from "./remote";
 import { TvModal, useTvLanCookieSync } from "./ui";
 import { usePlaybackPreferences } from "./preferences";
 import { detailContent, failureMessage, playStreams, postParts, resolveTvResume, videoParts, type TvPart, type TvStreams } from "./player/content";
+import { readCachedDetail, writeCachedDetail, clearCachedDetail } from "./detailCache";
 import { isDemoOfflineSource } from "../shared/lib/demoSource";
 import { formatTvDisplayError, useTvAutoRetryOnCookies, type TvDisplayError } from "./siteAccessError";
 import TvErrorBoundary from "./TvErrorBoundary";
@@ -46,6 +47,7 @@ import "./player/player.css";
 type Quality = "main" | "hevc";
 type Props = {
   content: TvContent;
+  detail?: Detail;
   sourceKey: string;
   preferDirect?: boolean;
   part: string | null;
@@ -230,6 +232,7 @@ const TvPlayerProgress = memo(function TvPlayerProgress({
 
 export default function PlayerPage({
   content,
+  detail: routedDetail,
   sourceKey,
   preferDirect = false,
   part: initialPart,
@@ -430,7 +433,7 @@ export default function PlayerPage({
     };
     const pagehide = () => persistRef.current(true);
     const sourceChanged = () => {
-      cancelPreheat(); clearSeekTimer(); seekRef.current = null; persistRef.current(true); lastPersistedRef.current = null; transportEpoch.current++; loadedDetailRef.current = null; prefetched.current.clear(); prefetchFlight.current = ""; prefetchFailedAt.current.clear(); pendingNotice.current = ""; setPrepared(null); setDenied(null);
+      cancelPreheat(); clearSeekTimer(); seekRef.current = null; persistRef.current(true); lastPersistedRef.current = null; transportEpoch.current++; loadedDetailRef.current = null; clearCachedDetail(); prefetched.current.clear(); prefetchFlight.current = ""; prefetchFailedAt.current.clear(); pendingNotice.current = ""; setPrepared(null); setDenied(null);
       setHlsLevels([]); setFailedQualityIds([]);
       setFallbackNotice(""); setOutroCountdown(null); setPlaying(false); setWaiting(true); setModal(null); setSeek(null); setControls(true);
     };
@@ -484,20 +487,55 @@ export default function PlayerPage({
       let detail: Detail | undefined;
       if (content.kind === "video") {
         const detailScope = `${sourceKey}:${key}:${preferences.revision}`;
-        const cachedDetail = loadedDetailRef.current;
-        if (
-          cachedDetail
-          && cachedDetail.scope === detailScope
-          && cachedDetail.attempt === attempt
-          && cachedDetail.transportEpoch === transport
-          && cachedDetail.parts.some(candidate => candidate.id === part)
-        ) {
-          resolved = cachedDetail.content;
-          parts = cachedDetail.parts;
-          detail = cachedDetail.detail;
+        const sameInstance = loadedDetailRef.current;
+        const shared = readCachedDetail(detailScope);
+        const routed = routedDetail && routedDetail.id === content.id ? routedDetail : undefined;
+        const seeded = routed ?? shared?.detail;
+        const reuseSame = sameInstance
+          && sameInstance.scope === detailScope
+          && sameInstance.attempt === attempt
+          && sameInstance.transportEpoch === transport
+          && sameInstance.parts.some(candidate => candidate.id === part);
+
+        const cacheKey = `${sourceKey}:${key}:${preferences.revision}:${part}`;
+        const cached = prefetched.current.get(cacheKey);
+        // 分集号已知时，与详情请求并行预热首集流地址；复用 prefetched 缓存与 TTL 过期，
+        // 组件卸载 / 来源切换后由 current() 守卫丢弃失效结果。
+        let playFlight: Promise<PlayInfo> | null = null;
+        if (part && !cached) {
+          playFlight = api.play(content.id, Number(part));
+          // 分集校验失败 / 会话失效被丢弃时，挂一个兜底处理器，避免未处理的 rejection。
+          playFlight.catch(() => {});
+        }
+
+        if (reuseSame) {
+          resolved = sameInstance.content;
+          parts = sameInstance.parts;
+          detail = sameInstance.detail;
           if (preferences.blockReason(resolved.tags)) {
             setDenied({ request, content: resolved }); setWaiting(false); return;
           }
+        } else if (seeded) {
+          // 详情已由详情页拉取并沿路由透传，或命中短时跨实例缓存：不再重复 api.video。
+          detail = seeded;
+          resolved = detailContent(content, seeded);
+          latest.current.onMetadata?.(resolved);
+          if (preferences.blockReason(resolved.tags)) {
+            setDenied({ request, content: resolved }); setWaiting(false); return;
+          }
+          parts = shared?.parts ?? videoParts(seeded);
+          writeCachedDetail(detailScope, { detail, content: resolved, parts });
+          loadedDetailRef.current = { scope: detailScope, attempt, transportEpoch: transport, content: resolved, parts, detail };
+          if (!part && parts.length) {
+            // Re-enter with a real part in the request key, reusing the validated detail.
+            const target = resolveTvResume(parts, key, seasonProgress);
+            const seconds = finiteSeconds(target.resumeSeconds);
+            clock.current = { key, content: resolved, part: target.firstPart, seconds, duration: 0, ready: false };
+            playbackClock.publish(seconds);
+            setPart(target.firstPart);
+            return;
+          }
+          if (!parts.some(candidate => candidate.id === part)) throw new Error(tr("tv.thisEpisodeIsNoLongerAvailable"));
         } else {
           const value = await api.video(content.id);
           if (!current()) return;
@@ -509,6 +547,7 @@ export default function PlayerPage({
           }
           detail = value;
           parts = videoParts(value);
+          writeCachedDetail(detailScope, { detail, content: resolved, parts });
           loadedDetailRef.current = { scope: detailScope, attempt, transportEpoch: transport, content: resolved, parts, detail };
           if (!part && parts.length) {
             // Re-enter with a real part in the request key, reusing the validated detail.
@@ -521,9 +560,9 @@ export default function PlayerPage({
           }
           if (!parts.some(candidate => candidate.id === part)) throw new Error(tr("tv.thisEpisodeIsNoLongerAvailable"));
         }
-        const cacheKey = `${sourceKey}:${key}:${preferences.revision}:${part}`;
-        const cached = prefetched.current.get(cacheKey);
-        streams = cached && Date.now() - cached.at < TV_PREFETCH_TTL_MS ? cached.streams : extractTvStreams(await api.play(content.id, Number(part)), content.id, part);
+        streams = cached && Date.now() - cached.at < TV_PREFETCH_TTL_MS
+          ? cached.streams
+          : extractTvStreams(await (playFlight ?? api.play(content.id, Number(part))), content.id, part);
         prefetched.current.delete(cacheKey);
       } else {
         const value = await api.post(content.id);

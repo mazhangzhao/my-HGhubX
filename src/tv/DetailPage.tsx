@@ -21,7 +21,7 @@ type Props = {
   progress?: TvProgress;
   favorite: boolean;
   onFavorite: (content: TvContent) => void | Promise<void>;
-  onPlay: (content: TvContent, part: string, resumeSeconds?: number) => void;
+  onPlay: (content: TvContent, part: string, resumeSeconds?: number, detail?: Detail) => void;
   onSeason?: (content: TvContent) => void;
   onBack: () => void;
   onMetadata?: (content: TvContent) => void;
@@ -254,7 +254,7 @@ export default function DetailPage({ content, sourceKey, progress, favorite, onF
                   data-tv-focus={`detail:${key}:play`}
                   className="tv-primary"
                   disabled={!firstPart || !allowPlayback}
-                  onClick={() => firstPart && allowPlayback && onPlay(item, firstPart, resumeSeconds)}
+                  onClick={() => firstPart && allowPlayback && onPlay(item, firstPart, resumeSeconds, loaded?.detail)}
                 >
                   {!allowPlayback
                     ? tr("feed.playbackUnavailable2")
@@ -344,7 +344,7 @@ export default function DetailPage({ content, sourceKey, progress, favorite, onF
                       className={!allowPlayback ? "tv-episode-disabled" : undefined}
                       onClick={() => {
                         if (!allowPlayback) { setDemoNotice(tr("feed.playbackUnavailable2")); return; }
-                        onPlay(item, part.id, partResume);
+                        onPlay(item, part.id, partResume, loaded?.detail);
                       }}
                     >
                       <span>{part.label}</span>

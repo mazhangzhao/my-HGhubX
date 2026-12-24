@@ -12,6 +12,7 @@ import { sourceDisplayName } from "../shared/model/sourceOrganization";
 import { useSourceOrganization } from "../shared/model/useSourceOrganization";
 import { pruneRecentSourceIds, recordRecentSourceId } from "../shared/storage/storage";
 import { contentKey, type TvContent, type TvProgress } from "./model";
+import type { Detail } from "../shared/api/types";
 import { useTvActions, useTvFavorite, useTvLibraryEntry, useTvSource } from "./TvProvider";
 import { focusContent, registerRemoteInterceptor, rememberFocus, restoreFocus, subscribeRemoteActivity, useRemoteScope } from "./remote";
 import { indexMetadata, setCatalogPaused } from "./search/catalog";
@@ -44,7 +45,7 @@ import {
 } from "../shared/lib/demoSource";
 type Tab = "home"|"browse"|"search"|"library"|"settings";
 // A null part defers selection until the new season's actual episode list is available.
-type Route = {kind:"detail";content:TvContent}|{kind:"player";content:TvContent;part:string|null;seconds:number};
+type Route = {kind:"detail";content:TvContent;detail?:Detail}|{kind:"player";content:TvContent;part:string|null;seconds:number;detail?:Detail};
 const nav = [{id:"home",label:N_("nav.home"),Icon:IHome},{id:"browse",label:N_("tv.browse"),Icon:IGrid},{id:"search",label:N_("common.search"),Icon:ISearch},{id:"library",label:N_("tv.library"),Icon:IStar},{id:"settings",label:N_("nav.settings"),Icon:ISettings}] as const;
 const registerOledWake = (onWake: () => boolean) => registerRemoteInterceptor(() => onWake());
 function TvLaunchLanguageBar({ suppressed }: { suppressed: boolean }) {
@@ -70,7 +71,7 @@ function DetailRoute({
   onFavorite: (content: TvContent) => Promise<void>;
   onBack: () => void;
   onMetadata: (content: TvContent) => void;
-  onPlay: (content: TvContent, part: string, seconds?: number) => void;
+  onPlay: (content: TvContent, part: string, seconds?: number, detail?: Detail) => void;
 }) {
   const entry = useTvLibraryEntry(contentKey(content));
   return (
@@ -90,6 +91,7 @@ function DetailRoute({
 
 function PlayerRoute({
   content,
+  detail,
   sourceKey,
   onSeason,
   preferDirect,
@@ -106,6 +108,7 @@ function PlayerRoute({
   onBack,
 }: {
   content: TvContent;
+  detail?: Detail;
   sourceKey: string;
   onSeason: (content: TvContent) => void;
   preferDirect: boolean;
@@ -125,6 +128,7 @@ function PlayerRoute({
   return (
     <PlayerPage
       content={content}
+      detail={detail}
       sourceKey={sourceKey}
       onSeason={onSeason}
       preferDirect={preferDirect}
@@ -357,10 +361,10 @@ export default function TvApp(){
   },[]);
   const goHome=useCallback(()=>{navigate("home");},[navigate]);
   const metadata=useCallback((content:TvContent)=>{void indexMetadata(navRef.current.source,[content]).catch(()=>{});void saveContent(content).catch(()=>{});},[]);
-  const playFromDetail=useCallback((content:TvContent,part:string,seconds=0)=>{
+  const playFromDetail=useCallback((content:TvContent,part:string,seconds=0,detail?:Detail)=>{
     if(!navRef.current.allowPlayback)return;
     rememberFocus(pageRef.current);
-    setStack(s=>[...s,{kind:"player",content,part,seconds}]);
+    setStack(s=>[...s,{kind:"player",content,part,seconds,detail}]);
   },[]);
   const switchSeason = (content: TvContent) => {
     if (!current || current.content.kind !== "video" || content.id === current.content.id || prefs.blockReason(content.tags)) return;
@@ -464,6 +468,7 @@ export default function TvApp(){
           <PlayerRoute
             key={contentKey(current.content)}
             content={current.content}
+            detail={current.detail}
             sourceKey={tv.sourceKey}
             onSeason={switchSeason}
             preferDirect={Boolean(activeSource?.capabilities.playback.mp4 && !activeSource?.capabilities.playback.hls)}
