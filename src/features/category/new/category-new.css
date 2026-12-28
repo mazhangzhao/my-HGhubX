@@ -108,8 +108,8 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 
 /* 内层图片层：cover 铺满 */
 .hghubx-new-pane .ios-poster-art-box { position:absolute; inset:0; display:block; }
-/* 横图(contain)：封面框直接按图片自身比例收缩，不再套竖框上下居中留大片空白 */
-.hghubx-new-pane .ios-poster-art.is-contain { aspect-ratio:var(--art-ratio, 16/9); }
+/* 横图(contain)：外框保持与竖图一致的竖比例占位，图片在框内 contain 居中；
+   不再按图片自身比例收缩外框，避免图片加载定型后卡片变矮、整行重排导致的上下抖动。 */
 .hghubx-new-pane .ios-poster-art.is-contain .ios-poster-art-box { width:100%; height:100%; aspect-ratio:auto; max-height:none; margin:0; }
 /* contain 图片层：绝对定位铺满封面框，object-fit:contain 居中，避免相对收缩在 flex 里高度坍缩成 2px */
 .hghubx-new-pane .ios-image[data-cover-fit="contain"] .ios-image-fg {
@@ -166,7 +166,7 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
 .hghubx-new-pane .ios-row-card-row-cover .ios-poster-views { display:inline-flex; align-items:center; gap:3.5px; white-space:nowrap; opacity:.94; color:#fff; }
 .hghubx-new-pane .ios-row-card-row-cover .ios-poster-views svg { flex:none; }
 .hghubx-new-pane .ios-row-card-row-info { flex:1; min-width:0; display:flex; flex-direction:column; }
-.hghubx-new-pane .ios-row-card-row-title { font-size:18px; font-weight:700; color:var(--cat-txt); line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hghubx-new-pane .ios-row-card-row-title { font-size:18px; font-weight:700; color:var(--cat-txt); line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .hghubx-new-pane .ios-row-card-row-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .hghubx-new-pane .ios-row-card-row-tag { background:var(--cat-red); color:#fff; font-size:12px; line-height:1; padding:5px 8px; border-radius:5px; white-space:nowrap; }
 .hghubx-new-pane .ios-row-card-row-tag.is-score { background:var(--cat-red-deep); }

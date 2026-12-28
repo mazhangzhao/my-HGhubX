@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ButtonHTMLAttributes } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
 import { fmt } from "../../../shared/api/api";
 import { cardIdentityKey, isPostCard } from "../../../shared/api/cardKind";
 import type { VideoCard } from "../../../shared/api/types";
@@ -132,11 +132,8 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
   const hasBottomMeta = Boolean(episode || progress);
   /* 网格布局：日期移到标题下方标签行最右；其余布局仍按原条件显示。 */
   const metaDate = dateMetaRight ? dateLabel : (!progress ? dateLabel : undefined);
-  const artStyle: CSSProperties | undefined = isContain && coverRatio
-    ? ({ "--art-ratio": String(coverRatio) } as CSSProperties)
-    : undefined;
   return <Button onClick={open} className={className} aria-label={ariaLabel} aria-pressed={selectionMode ? selected : undefined} {...pressProps}>
-    <span className={`ios-poster-art${badge || hasCornerBadges ? " has-poster-badge" : ""}${hasScore ? " has-score-badge" : ""}${selectionMode ? " has-selection-badge" : ""}${isContain ? " is-contain" : ""}`} style={artStyle}>
+    <span className={`ios-poster-art${badge || hasCornerBadges ? " has-poster-badge" : ""}${hasScore ? " has-score-badge" : ""}${selectionMode ? " has-selection-badge" : ""}${isContain ? " is-contain" : ""}`}>
       <span className="ios-poster-art-box">
         <Img src={cover} fallbacks={coverFallbacks} sourceId={coverSourceId} alt="" eager={priority} fetchPriority={fetchPriority} adaptive coverRole={coverRole} onCoverRatio={setCoverRatio} />
         {hasCornerBadges ? (

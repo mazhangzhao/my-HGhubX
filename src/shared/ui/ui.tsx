@@ -228,16 +228,16 @@ export function observeShimmer(el: HTMLElement, fallbackVisible = false): () => 
   };
 }
 
-export function Img({ src, fallbacks, sourceId, alt = "", className = "", eager = false, fetchPriority, raw = false, loadingIndicator = false, adaptive = false, coverRole = "video", shimmer = true, onError, onCoverRatio }: {
-  src: string; fallbacks?: readonly string[]; sourceId?: string | null; alt?: string; className?: string; eager?: boolean; fetchPriority?: "high" | "low" | "auto"; raw?: boolean; loadingIndicator?: boolean; adaptive?: boolean; coverRole?: CoverRole; shimmer?: boolean; onError?: () => void; onCoverRatio?: (ratio: number | undefined) => void;
+export function Img({ src, fallbacks, sourceId, alt = "", className = "", eager = false, fetchPriority, raw = false, loadingIndicator = false, adaptive = false, coverRole = "video", shimmer = true, onError, onCoverRatio, onDimensions }: {
+  src: string; fallbacks?: readonly string[]; sourceId?: string | null; alt?: string; className?: string; eager?: boolean; fetchPriority?: "high" | "low" | "auto"; raw?: boolean; loadingIndicator?: boolean; adaptive?: boolean; coverRole?: CoverRole; shimmer?: boolean; onError?: () => void; onCoverRatio?: (ratio: number | undefined) => void; onDimensions?: (width: number, height: number) => void;
 }) {
   const urls = coverCandidates(src, fallbacks, raw, sourceId);
   // 每个候选列表独立持有状态，避免换图后的 effect 把缓存命中的 onLoad 重置掉。
-  return <ImageLoad key={urls.join("\n")} urls={urls} alt={alt} className={className} eager={eager} fetchPriority={fetchPriority} raw={raw} loadingIndicator={loadingIndicator} adaptive={adaptive} coverRole={coverRole} shimmer={shimmer} onError={onError} onCoverRatio={onCoverRatio} />;
+  return <ImageLoad key={urls.join("\n")} urls={urls} alt={alt} className={className} eager={eager} fetchPriority={fetchPriority} raw={raw} loadingIndicator={loadingIndicator} adaptive={adaptive} coverRole={coverRole} shimmer={shimmer} onError={onError} onCoverRatio={onCoverRatio} onDimensions={onDimensions} />;
 }
 
-function ImageLoad({ urls, alt, className, eager, fetchPriority, raw, loadingIndicator, adaptive, coverRole, shimmer, onError, onCoverRatio }: {
-  urls: string[]; alt: string; className: string; eager: boolean; fetchPriority?: "high" | "low" | "auto"; raw: boolean; loadingIndicator: boolean; adaptive: boolean; coverRole: CoverRole; shimmer: boolean; onError?: () => void; onCoverRatio?: (ratio: number | undefined) => void;
+function ImageLoad({ urls, alt, className, eager, fetchPriority, raw, loadingIndicator, adaptive, coverRole, shimmer, onError, onCoverRatio, onDimensions }: {
+  urls: string[]; alt: string; className: string; eager: boolean; fetchPriority?: "high" | "low" | "auto"; raw: boolean; loadingIndicator: boolean; adaptive: boolean; coverRole: CoverRole; shimmer: boolean; onError?: () => void; onCoverRatio?: (ratio: number | undefined) => void; onDimensions?: (width: number, height: number) => void;
 }) {
   const frameAspect = useCoverAspect(adaptive);
   const [ok, setOk] = useState(false);
@@ -265,17 +265,20 @@ function ImageLoad({ urls, alt, className, eager, fetchPriority, raw, loadingInd
   const [, setContainState] = useState(useContain);
   const wantShimmer = shimmer && Boolean(url) && !ok && !err;
   const syncLoaded = (img: HTMLImageElement) => {
-    if (adaptive && url && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      recordCoverDimensions(url, img.naturalWidth, img.naturalHeight, {
-        vote: true,
-        role: coverRole,
-        sourceEpoch: sourceEpochRef.current,
-      });
-      const ratio = img.naturalWidth / img.naturalHeight;
-      ratioRef.current = { url, ratio };
-      onCoverRatio?.(ratio);
-      const nextContain = shouldContainCoverForAspect(ratio, getActiveCoverAspect());
-      setContainState((prev) => (prev === nextContain ? prev : nextContain));
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      onDimensions?.(img.naturalWidth, img.naturalHeight);
+      if (adaptive && url) {
+        recordCoverDimensions(url, img.naturalWidth, img.naturalHeight, {
+          vote: true,
+          role: coverRole,
+          sourceEpoch: sourceEpochRef.current,
+        });
+        const ratio = img.naturalWidth / img.naturalHeight;
+        ratioRef.current = { url, ratio };
+        onCoverRatio?.(ratio);
+        const nextContain = shouldContainCoverForAspect(ratio, getActiveCoverAspect());
+        setContainState((prev) => (prev === nextContain ? prev : nextContain));
+      }
     }
     setOk(true);
     setErr(false);
