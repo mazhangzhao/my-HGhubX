@@ -128,47 +128,9 @@ function mockAuthors() {
 }
 
 const MOCK_SOURCE_STATE = {
-  activeSourceId: "com.hghubx.huangguo",
+  activeSourceId: null,
   allowUntrusted: true,
-  sources: [
-    {
-      id: "com.hghubx.huangguo",
-      name: "黄果短剧",
-      version: "1.0.13",
-      description: "黄果短剧官方接口视频源，内置预置源。",
-      author: "zxsos",
-      apiVersion: "1",
-      runtimeKind: "quickjs",
-      origins: ["https://huangguoai.com"],
-      networkMode: "http",
-      coverAspect: "portrait",
-      active: true,
-      updateUrls: [],
-      signature: { status: "self_signed", keyId: "builtin", fingerprint: "builtin" },
-      installedAt: Date.now(),
-      capabilities: {
-        home: true,
-        search: true,
-        catalog: { categories: true, topics: true, tags: true, rankings: true, authors: true },
-        detail: { episodes: true, related: true, comments: true },
-        playback: { hls: true, mp4: true, subtitles: false },
-        posts: true,
-        account: true,
-        lines: true,
-      },
-      catalog: {
-        shortcuts: [
-          { id: "newest", label: "最近上新", icon: "clock" },
-          { id: "recommend", label: "热门推荐", icon: "star" },
-        ],
-        channels: [
-          { id: "ch-drama", label: "热门连载", kind: "video", icon: "film" },
-          { id: "ch-finish", label: "完结精选", kind: "video", icon: "star" },
-          { id: "ch-post", label: "图文帖子", kind: "post", icon: "flame" },
-        ],
-      },
-    },
-  ],
+  sources: [],
 };
 
 const MOCK_PURE_DATA = {
