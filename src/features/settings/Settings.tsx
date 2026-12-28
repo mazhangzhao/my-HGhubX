@@ -42,7 +42,7 @@ import { formatSleepRemaining, useSleepTimer } from "../../shared/model/sleepTim
 import IdleControlsSetting from "./IdleControlsSetting";
 import PlaybackControlSettings from "./PlaybackControlSettings";
 import { useContentPreferences } from "../../shared/model/contentPreferences";
-import { IBack, IBold, IBoltF, IBroom, IChevR, IClock, ICompress, IDesignSpec, IEyeOff, IFileText, IFilm, IFilter, IGlobe, IHeadphones, IHeart, IHome, IInfo, ILayers, ILink, ILockF, IMoon, IPalette, IPip, IRefresh, ISearch, ISettings, IShare, ISpark, ISun, ISwatchBook, IVol, IVolMute } from "../../shared/ui/icons";
+import { IBack, IBold, IBoltF, IBroom, IChevR, IClock, ICompress, IDesignSpec, IFileText, IFilm, IFilter, IGlobe, IHeadphones, IHeart, IHome, IInfo, ILayers, ILink, ILockF, IMoon, IPalette, IPip, IRefresh, ISearch, ISettings, IShare, ISpark, ISun, ISwatchBook, IVol, IVolMute } from "../../shared/ui/icons";
 import { formatLocaleOptionSummary, getLocaleMeta, N_, tr, trDynamic, useLocale } from "../../shared/i18n";
 import LanguageSettings from "./LanguageSettings";
 import { SourceSelect } from "../../shared/ui/SourceSelect";
@@ -179,7 +179,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
     muteOnStartup, setMuteOnStartup, playbackRate, setPlaybackRate, preferHevc, setPreferHevc, balanceVolume, setBalanceVolume,
     startupTab, setStartupTab, ambientGlow, setAmbientGlow, skipIntroSecs, skipOutroSecs,
     hlsAdFilter, setHlsAdFilter,
-    hiddenPlaybackButtons, oledGuard, setOledGuard, coverBlur, setCoverBlur, newCategory, setNewCategory, backgroundPlay, setBackgroundPlay, autoPip, setAutoPip,
+    hiddenPlaybackButtons, oledGuard, setOledGuard, newCategory, setNewCategory, backgroundPlay, setBackgroundPlay, autoPip, setAutoPip,
     strictSecurity, strictSecurityReady, securityPending, setStrictSecurity,
   } = usePreferences();
   const { favs } = useAccount();
@@ -1012,14 +1012,6 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                 <div className="text-[12px] text-mut">{tr("settings.filterHlsAdsDesc")}</div>
               </div>
               <Toggle desktop on={hlsAdFilter} onChange={setHlsAdFilter} label={tr("settings.filterHlsAds")} />
-            </div>
-            <div className="ios-settings-row">
-              <span className="ios-setting-icon" aria-hidden="true"><IEyeOff size={16} /></span>
-              <div className="flex-1 min-w-0">
-                <div className="text-[14px] text-on">{tr("settings.coverBlur")}</div>
-                <div className="text-[12px] text-mut">{tr("settings.coverBlurDesc")}</div>
-              </div>
-              <Toggle desktop on={coverBlur} onChange={setCoverBlur} label={tr("settings.coverBlur")} />
             </div>
             <div className="ios-settings-subhead">
               <span className="ios-setting-icon" aria-hidden="true"><ISettings size={16} /></span>

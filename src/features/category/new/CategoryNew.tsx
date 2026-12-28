@@ -23,6 +23,7 @@ import {
 import { useContentPreferences } from "../../../shared/model/contentPreferences";
 import { ErrorRecoveryActions } from "../../../shared/ui/ErrorRecoveryActions";
 import { ActiveSourcePill } from "../../../shared/ui/ActiveSourcePill";
+import { CoverBlurToggle } from "../../../shared/ui/CoverBlurToggle";
 import {
   IAward,
   IClock,
@@ -444,7 +445,10 @@ export default function CategoryNew({
             ))}
           </div>
           {isMobile && (
-            <ActiveSourcePill className="ios-category-source-pill" />
+            <>
+              <CoverBlurToggle />
+              <ActiveSourcePill className="ios-category-source-pill" />
+            </>
           )}
         </div>
       </div>

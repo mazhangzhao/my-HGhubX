@@ -4,8 +4,8 @@ import { Button } from "./ios/controls";
 import { tr } from "../i18n";
 
 /** A local reveal never changes saved preferences or authorizes playback. */
-function FilteredContentInner<T extends { tags?: readonly string[] }>({ items, children, scopeKey = "", className = "" }: {
-  items: T[]; children: (visibleItems: T[]) => ReactNode; scopeKey?: string | number; className?: string;
+function FilteredContentInner<T extends { tags?: readonly string[] }>({ items, children, scopeKey = "", className = "", hideBanner = false }: {
+  items: T[]; children: (visibleItems: T[]) => ReactNode; scopeKey?: string | number; className?: string; hideBanner?: boolean;
 }) {
   const { revision, blockReason } = useContentPreferences();
   const [reveal, setReveal] = useState<{ revision: number; scope: string | number } | null>(null);
@@ -27,6 +27,7 @@ function FilteredContentInner<T extends { tags?: readonly string[] }>({ items, c
     return { allowed: next, hidden: hiddenCount };
   }, [items, revision, blockReason]);
   if (!hidden) return <>{children(items)}</>;
+  if (hideBanner) return <>{children(allowed)}</>;
   return <>
     <div className={`mb-3 rounded-(--r-md) bg-s2 px-3 py-2 text-[13px] ${className}`} data-content-filter>
       <div className="flex flex-wrap items-center justify-between gap-2">

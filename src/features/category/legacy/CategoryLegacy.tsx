@@ -16,6 +16,7 @@ import { InplaceSearch, useInplaceSearchShortcut } from "../../search/InplaceSea
 import { Empty, PosterGridSkeleton, ShelfSkeleton } from "../../../shared/ui/ui";
 import { ErrorRecoveryActions } from "../../../shared/ui/ErrorRecoveryActions";
 import { ActiveSourcePill } from "../../../shared/ui/ActiveSourcePill";
+import { CoverBlurToggle } from "../../../shared/ui/CoverBlurToggle";
 import { HorizontalShelf } from "../../../shared/ui/HorizontalShelf";
 import { IAward, IBack, IChevR, IClock, IFilm, IFlame, ILayers, ISearch, ISpark, IStar, ITag, ITrophy, IUser } from "../../../shared/ui/icons";
 import { tr } from "../../../shared/i18n";
@@ -414,7 +415,7 @@ export default function CategoryLegacy({ wide, active }: { wide: boolean; active
             <h1 className="ios-page-title text-on shrink-0">{tr("nav.categories")}</h1>
             <span className="text-[13px] font-medium text-mut whitespace-nowrap">{tr("category.channels", totalChannels)}</span>
           </div>
-          {isMobile && <ActiveSourcePill className="ios-category-source-pill" />}
+          {isMobile && <><CoverBlurToggle /><ActiveSourcePill className="ios-category-source-pill" /></>}
         </div>
       </div>
 

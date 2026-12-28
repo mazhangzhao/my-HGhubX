@@ -270,6 +270,7 @@ export function ChannelPane({
               <FilteredContent
                 items={sortedItems as Post[]}
                 scopeKey={`post:${channel.id}`}
+                hideBanner
               >
                 {(visible) => (
                   <VirtualMediaGrid

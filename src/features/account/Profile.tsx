@@ -35,6 +35,7 @@ import { SourceSelect } from "../../shared/ui/SourceSelect";
 import { useAccount, useAccountScope, useHistory, useNavigationActions, useSourceState, useToast, type WatchProgress } from "../../shared/model/store";
 import { Avatar, ConfirmDialog, Empty, Modal, PosterGridSkeleton, Sheet } from "../../shared/ui/ui";
 import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
+import { CoverBlurToggle } from "../../shared/ui/CoverBlurToggle";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
@@ -2408,6 +2409,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
           <>
             <h1 className="ios-page-title text-on shrink-0">{tr("nav.profile")}</h1>
             <div className="ios-profile-heading-actions">
+              <CoverBlurToggle />
               <ActiveSourcePill className="ios-profile-source-pill" />
               <Button onClick={() => setScanOpen(true)} aria-label={tr("account.scanQr")}
                 className="ios-icon-button">

@@ -257,7 +257,7 @@ export function Masonry({ videos, onOpen, wide = false, scopeKey }: {
   const renderGrid = useCallback((visible: VideoCard[]) => (
     <MasonryGrid visible={visible} onOpen={stableOnOpen} wide={wide} scopeKey={scopeKey} />
   ), [stableOnOpen, wide, scopeKey]);
-  return <FilteredContent items={videos} scopeKey={scopeKey}>{renderGrid}</FilteredContent>;
+  return <FilteredContent items={videos} scopeKey={scopeKey} hideBanner>{renderGrid}</FilteredContent>;
 }
 
 export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority = false, fetchPriority, layout = "rail" }: {
