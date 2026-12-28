@@ -878,7 +878,7 @@ pub async fn playback_log_export_full(
                     &app,
                     p,
                     &filename,
-                    title.as_deref().unwrap_or("HGhubX Full Diagnostic Log"),
+                    title.as_deref().unwrap_or("HGhubX Mod Full Diagnostic Log"),
                 )
                 .await;
                 let err = if !res.opened && res.outcome == "failed" {
@@ -951,7 +951,7 @@ pub async fn playback_log_reveal_export(
         &app,
         &path,
         &filename,
-        title.as_deref().unwrap_or("HGhubX Full Diagnostic Log"),
+        title.as_deref().unwrap_or("HGhubX Mod Full Diagnostic Log"),
     )
     .await)
 }

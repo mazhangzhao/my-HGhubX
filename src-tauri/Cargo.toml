@@ -1,8 +1,8 @@
 [package]
 name = "hghubx"
 version = "3.10.0"
-description = "HGhubX client"
-authors = ["HGhubX"]
+description = "HGhubX Mod client"
+authors = ["HGhubX Mod"]
 license = "PolyForm-Noncommercial-1.0.0"
 edition = "2021"
 rust-version = "1.90"

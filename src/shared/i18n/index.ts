@@ -127,7 +127,7 @@ function emit(): void {
 function applyDocument(): void {
   if (typeof document === "undefined") return;
   document.documentElement.lang = activeMeta.htmlLang || BUILTIN_LOCALE;
-  document.title = "HGhubX";
+  document.title = "HGhubX Mod";
 }
 
 function persistLocale(locale: Locale): void {

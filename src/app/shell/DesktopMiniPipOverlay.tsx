@@ -150,7 +150,7 @@ export default function DesktopMiniPipOverlay() {
       data-scrubbing={scrubPct !== null || undefined}
     >
       <div className="desktop-mini-pip-top" data-tauri-drag-region>
-        <span className="desktop-mini-pip-title">{controls.title || "HGhubX"}</span>
+        <span className="desktop-mini-pip-title">{controls.title || "HGhubX Mod"}</span>
         <Button
           type="button"
           className={`desktop-mini-pip-btn${miniPip.pinned ? " is-on" : ""}`}

@@ -2,7 +2,7 @@
 
 ## 支持的版本
 
-HGhubX 仅针对以下最新正式发布渠道提供安全修复：
+HGhubX Mod 仅针对以下最新正式发布渠道提供安全修复：
 
 | 渠道 | 标签格式 | 安全修复支持 |
 | --- | --- | --- |
@@ -15,8 +15,8 @@ HGhubX 仅针对以下最新正式发布渠道提供安全修复：
 **请勿在公开的 GitHub Issue、Pull Request 或讨论区披露未修复的安全漏洞细节、利用代码（PoC）或敏感凭据。**
 
 1. 优先通过仓库的「Security」→「Advisories」→「Report a vulnerability」提交私密报告：
-   `https://github.com/zxsos/HGhubX/security/advisories/new`
-2. 若当前仓库尚未开启 GitHub 私有漏洞报告入口，请不要公开贴出漏洞详情；可先提交一条不含利用细节的联系说明（仅注明希望私下反馈安全问题）或联系维护者 `@zxsos` 建立私密沟通渠道。
+   `https://github.com/mazhangzhao/my-HGhubX/security/advisories/new`
+2. 若当前仓库尚未开启 GitHub 私有漏洞报告入口，请不要公开贴出漏洞详情；可先提交一条不含利用细节的联系说明（仅注明希望私下反馈安全问题）或联系维护者 `@mazhangzhao` 建立私密沟通渠道。
 3. 报告中请尽量提供：
    - 受影响的版本、构建渠道（标准版或 TV 独立版）与运行平台；
    - 漏洞所属模块与最小复现步骤；
@@ -49,20 +49,20 @@ HGhubX 仅针对以下最新正式发布渠道提供安全修复：
    - **层 1 · PR 路径硬隔离**：`.github/workflows/i18n-packs-check.yml`（只读权限 `contents: read`）先以纯 `git diff --name-only` 拦截任何夹带 `i18n/packs/<locale>.json` 之外文件或触碰统一基准模板 `i18n/packs/zh-CN.json` 的外部翻译 PR（不运行 `pnpm install`）；
    - **层 2 · 受信任基准分支执行隔离**：通过路径检查后仅检出受信任 `github.base_ref` 安装依赖并运行校验脚本，通过 `git show` 导出 PR 语言包至临时目录送检，绝不执行 PR 分支代码或锁文件；
    - **层 3 · 静态防投毒/换皮扫描**：校验 9 字段 Schema（`hghubx-i18n-pack/v2`）、无 BOM UTF-8、≤ `512 KB`、点分语义键格式与统一基准模板 `zh-CN.json` 对齐、无重复键与原型污染键、未知键拦截、NFKC 规范化防全角 URL/裸域/协议绕过、`HGhubX` 品牌与 `PolyForm Noncommercial 1.0.0` 许可条款保护、脚本注入与控制/BiDi 欺骗字符拦截、占位符严格匹配及纯壳黑名单扫描；
-   - **层 4 · 维护者审阅合并与受控发布**：经 `.github/CODEOWNERS`（`/i18n/ @zxsos`）审阅合并 `main` 后，由受保护环境 `i18n-packs-publish` 内的 `Publish i18n Packs` 工作流按源字节 1:1 发布 v2 内容寻址包 `<locale>.v2.<sha8>.json`、`registry.v2.json`（不放任意 URL）、可选 Ed25519 签名 `registry.v2.json.sig`、`template.v2.json` 与 `SHA256SUMS.v2.txt`（不触碰共存的历史 v1 资产）；
+   - **层 4 · 维护者审阅合并与受控发布**：经 `.github/CODEOWNERS`（`/i18n/ @mazhangzhao`）审阅合并 `main` 后，由受保护环境 `i18n-packs-publish` 内的 `Publish i18n Packs` 工作流按源字节 1:1 发布 v2 内容寻址包 `<locale>.v2.<sha8>.json`、`registry.v2.json`（不放任意 URL）、可选 Ed25519 签名 `registry.v2.json.sig`、`template.v2.json` 与 `SHA256SUMS.v2.txt`（不触碰共存的历史 v1 资产）；
    - **层 5 · 客户端单一官方信任根与零第三方导入**：[`src-tauri/src/i18n_packs/`](src-tauri/src/i18n_packs/mod.rs) 仅从 `zxsos/HGhubX` Release `i18n-packs` 拼装下载地址，**刻意不提供第三方本地文件或任意 URL 语言包导入接口**；配置 `TRUSTED_KEYS` 后强制验证 `registry.v2.json.sig`（`ring::signature::ED25519`）与单调递增 `revision` 防回滚；在 `TRUSTED_KEYS` 为空的引导期强制双轨策略——`registry.v2.json` 仅直连官方 `github.com`（仅放行 `release-assets.githubusercontent.com`/`objects.githubusercontent.com` HTTPS 重定向，禁用镜像），加速镜像仅用于下载已由 `fileSha256` 锁定的 v2 包文件；落盘与读取隔离于 `<app_data_dir>/i18n/v2/`，均强校验体积、`hghubx-i18n-pack/v2` 语义键 Schema 与 `installed.json` 索引中的 `fileSha256`。
    - 相关契约见 [存储与偏好](docs/subsystems/storage-and-preferences.md) 与 [构建与发布](docs/subsystems/build-release.md)。
 
 ## 不在范围内
 
-- 第三方视频源插件自身的业务脚本缺陷、上游站点可用性或第三方内容问题（HGhubX 为纯壳客户端，不内置任何在线视频源）；
+- 第三方视频源插件自身的业务脚本缺陷、上游站点可用性或第三方内容问题（HGhubX Mod 为纯壳客户端，不内置任何在线视频源）；
 - 用户显式开启 `--no-strict` 启动参数或在设置中手动关闭严格安全模式后的预期放宽行为；
 - 未签名构建产物（iOS 未签名 `.ipa`、HarmonyOS 未签名 `.hap`）在系统安装时的常规签名提示；
 - 来自非官方渠道的第三方修改版或二次打包产物。
 
 ## 发布产物校验
 
-官方唯一发布渠道为 [GitHub Releases](https://github.com/zxsos/HGhubX/releases)。正式发布同时提供 `SHA256SUMS.txt` 校验清单，并由发布工作流生成 GitHub 构建溯源证明（SLSA Provenance）：
+官方唯一发布渠道为 [GitHub Releases](https://github.com/mazhangzhao/my-HGhubX/releases)。正式发布同时提供 `SHA256SUMS.txt` 校验清单，并由发布工作流生成 GitHub 构建溯源证明（SLSA Provenance）：
 
 ```sh
 # Linux 校验下载产物
@@ -72,5 +72,5 @@ sha256sum -c SHA256SUMS.txt
 shasum -a 256 -c SHA256SUMS.txt
 
 # 通过 GitHub CLI 校验构建溯源证明
-gh attestation verify <产物文件名> --owner zxsos
+gh attestation verify <产物文件名> --owner mazhangzhao
 ```

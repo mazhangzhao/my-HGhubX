@@ -6,15 +6,14 @@ import { registerOverlayBack } from "../../shared/lib/back";
 import { copyText } from "../../shared/lib/clipboard";
 import { useToast } from "../../shared/model/store";
 import { useEdgeSwipeBack } from "../../shared/ui/hooks/useEdgeSwipeBack";
-import { IBack, IChevR, IInfo, ILink, ILockF, ISendF, Logo } from "../../shared/ui/icons";
+import { IBack, IChevR, IInfo, ILink, ILockF, Logo } from "../../shared/ui/icons";
 import { Button } from "../../shared/ui/ios/controls";
 import { useDialogFocusTrap } from "../../shared/ui/ios/dialogFocus";
 import { DialogHeader, Modal } from "../../shared/ui/ui";
 import "./about-view.css";
 
-const REPO_URL = "https://github.com/zxsos/HGhubX";
-const ISSUES_URL = "https://github.com/zxsos/HGhubX/issues";
-const TG_URL = "https://t.me/HGhubX";
+const REPO_URL = "https://github.com/mazhangzhao/my-HGhubX";
+const ISSUES_URL = "https://github.com/mazhangzhao/my-HGhubX/issues";
 
 function platformName(): string {
   if (platform === "android") return "Android";
@@ -101,7 +100,7 @@ export default function AboutView({
   const platformLabel = platformName();
   const copyVersion = async () => {
     try {
-      await copyText(`HGhubX v${APP_VERSION} (${platformLabel})`);
+      await copyText(`HGhubX Mod v${APP_VERSION} (${platformLabel})`);
       toast(tr("update.versionInfoCopied"), "ok");
     } catch {
       toast(tr("common.copyFailed"), "info");
@@ -128,7 +127,7 @@ export default function AboutView({
           <div className="hg-about-logo-wrap">
             <Logo size={64} />
           </div>
-          <div className="hg-about-brand-name">HGhubX</div>
+          <div className="hg-about-brand-name">HGhubX Mod</div>
           <Button
             className="hg-about-version-btn"
             aria-label={tr("update.copyVersionInfo")}
@@ -155,22 +154,7 @@ export default function AboutView({
           </span>
           <span className="hg-about-tile-copy">
             <span className="hg-about-tile-label">{tr("update.repository")}</span>
-            <span className="hg-about-tile-sub">zxsos/HGhubX</span>
-          </span>
-        </Button>
-
-        <Button
-          className="hg-about-quick-tile"
-          aria-label={tr("shared.joinTheTelegramFeedbackGroup")}
-          onClick={() => void openExternal(TG_URL, tr("common.linkCopied"))}
-        >
-          <span className="hg-about-tile-top">
-            <span className="hg-about-tile-icon"><ISendF size={16} /></span>
-            <span className="hg-about-tile-ext"><ExternalGlyph /></span>
-          </span>
-          <span className="hg-about-tile-copy">
-            <span className="hg-about-tile-label">{tr("update.telegramGroup")}</span>
-            <span className="hg-about-tile-sub">t.me/HGhubX</span>
+            <span className="hg-about-tile-sub">mazhangzhao/my-HGhubX</span>
           </span>
         </Button>
       </div>

@@ -11,13 +11,13 @@
 
 <img src="hghubx.svg" alt="HGhubX 应用图标" width="96" height="96" />
 
-# HGhubX
+# HGhubX Mod
 
 跨平台纯壳视频客户端，不内置任何视频源，按需接入第三方插件与站点订阅。
 
 `Rust + Tauri 2` · [`PolyForm Noncommercial 1.0.0`](LICENSE)
 
-[**前往 Releases 下载**](https://github.com/zxsos/HGhubX/releases) · [全平台安装包](#下载与安装) · [使用须知](#使用须知与免责声明) · [插件与工程](#插件开发与工程入口)
+[**前往 Releases 下载**](https://github.com/mazhangzhao/my-HGhubX/releases) · [全平台安装包](#下载与安装) · [使用须知](#使用须知与免责声明) · [插件与工程](#插件开发与工程入口)
 
 <br />
 
@@ -44,7 +44,7 @@ https://github.com/user-attachments/assets/26d91b0a-4b35-4c0f-bff6-7222ebc0e89e
 
 ## 下载与安装
 
-官方唯一发布渠道为 [GitHub Releases](https://github.com/zxsos/HGhubX/releases)，分为**标准版**（`v*`）与 **Android TV 独立版**（`tv-v*`）。
+官方唯一发布渠道为 [GitHub Releases](https://github.com/mazhangzhao/my-HGhubX/releases)，分为**标准版**（`v*`）与 **Android TV 独立版**（`tv-v*`）。
 
 | 平台 | 发布渠道 | 安装包与说明 |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ https://github.com/user-attachments/assets/26d91b0a-4b35-4c0f-bff6-7222ebc0e89e
 | **iOS** | 标准版（`v*`） | `ios.ipa`（未签名，需自签或通过仓库 [`altstore.json`](altstore.json) 经 AltStore/SideStore 侧载订阅；含 iPhone Duo 适配，不含画面增强与平衡音量） |
 | **HarmonyOS** | 标准版（`v*`） | `ohos_arm64_unsigned.hap`（未签名，需自签） |
 
-同签名、同应用标识覆盖安装会保留本地视频源、收藏、观看记录、偏好与语言包。问题反馈请提交 [GitHub Issues](https://github.com/zxsos/HGhubX/issues) 或关注 [官方 Telegram 频道](https://t.me/HGhubxxx)，安全漏洞见 [`SECURITY.md`](SECURITY.md)。
+同签名、同应用标识覆盖安装会保留本地视频源、收藏、观看记录、偏好与语言包。问题反馈请提交 [GitHub Issues](https://github.com/mazhangzhao/my-HGhubX/issues)，安全漏洞见 [`SECURITY.md`](SECURITY.md)。
 
 ---
 
@@ -64,8 +64,8 @@ https://github.com/user-attachments/assets/26d91b0a-4b35-4c0f-bff6-7222ebc0e89e
 
 - **项目定位**：本项目仅供**学习与技术交流**，不内置视频源，也不提供、存储或分发任何音视频内容，与任何内容提供方无关联，作者不参与内容的制作、上传与分发。
 - **内容归属**：所有内容均来自使用者自行导入的第三方视频源或上游站点，版权归原作者与上游站点所有。
-- **官方渠道与合规责任**：官方唯一发布渠道为 [GitHub Releases](https://github.com/zxsos/HGhubX/releases)，任何第三方修改版均与作者无关，请自行甄别。使用者应自行遵守所在地法律法规，因使用本项目产生的任何后果由使用者自行承担。
-- **权益联系与下架配合**：如版权方、上游站点、平台或有关机构认为本仓库或官方发布渠道的内容涉及权益，请通过 [GitHub Issues](https://github.com/zxsos/HGhubX/issues) 联系；维护者会尽快核实并配合处理，包括修改或移除内容、暂停功能、停止维护、归档或调整仓库可见性。
+- **官方渠道与合规责任**：官方唯一发布渠道为 [GitHub Releases](https://github.com/mazhangzhao/my-HGhubX/releases)，任何第三方修改版均与作者无关，请自行甄别。使用者应自行遵守所在地法律法规，因使用本项目产生的任何后果由使用者自行承担。
+- **权益联系与下架配合**：如版权方、上游站点、平台或有关机构认为本仓库或官方发布渠道的内容涉及权益，请通过 [GitHub Issues](https://github.com/mazhangzhao/my-HGhubX/issues) 联系；维护者会尽快核实并配合处理，包括修改或移除内容、暂停功能、停止维护、归档或调整仓库可见性。
 
 使用本项目时，须遵守**非商业使用、不给上游增压、不二次分发、不公开传播接口与直链、24 小时内删除相关资源及遵守当地法律**等核心边界。
 

@@ -978,7 +978,7 @@ fn build_fallback_window(
     #[cfg(target_os = "windows")] data_dir: Option<std::path::PathBuf>,
 ) -> Result<DesktopWebview, String> {
     let blank = url::Url::parse("about:blank").expect("valid about:blank");
-    let win_title = format!("{title} — HGhubX");
+    let win_title = format!("{title} — HGhubX Mod");
     let mut builder =
         tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::External(blank))
             .title(win_title)

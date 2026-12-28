@@ -6,7 +6,7 @@
   "htmlLang": "zh-Hant",
   "dir": "ltr",
   "packVersion": "2.0.0",
-  "author": "@zxsos",
+  "author": "@mazhangzhao",
   "messages": {
     "account.accountActions": "賬號操作",
     "account.accountCreated": "註冊成功",
@@ -2479,7 +2479,6 @@
     "tv.unpair": "解除配對",
     "tv.unpaired": "已解除配對",
     "tv.updateAssetName": "（{0}）",
-    "tv.updateAvailable": "{0}（有新版本）",
     "tv.updatePackageIsReadyComplete": "更新包已就緒，請在電視上完成安裝。",
     "tv.updateToV": "一鍵更新至 v{0}",
     "tv.usageAgreement": "檢視使用協議",

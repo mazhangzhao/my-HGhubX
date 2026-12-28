@@ -2097,7 +2097,6 @@
     "tv.unpair": "ยกเลิกการจับคู่",
     "tv.unpaired": "ยกเลิกการจับคู่แล้ว",
     "tv.updateAssetName": " ({0})",
-    "tv.updateAvailable": "{0} (อัปเดตพร้อมใช้งาน)",
     "tv.updatePackageIsReadyComplete": "แพ็กเกจอัปเดตพร้อมแล้ว โปรดติดตั้งต่อบนทีวีของคุณ",
     "tv.updateToV": "อัปเดตเป็น v{0}",
     "tv.usageAgreement": "ข้อตกลงการใช้งาน",

@@ -210,7 +210,7 @@ export default function SourceOnboarding({
         {isMobile && (
           <div className="flex items-center gap-2">
             <Logo size={24} />
-            <span className="text-[15px] font-bold text-on">HGhubX</span>
+            <span className="text-[15px] font-bold text-on">HGhubX Mod</span>
           </div>
         )}
         <Button
@@ -329,8 +329,7 @@ export default function SourceOnboarding({
           </Surface>
 
           <Surface className="rounded-(--r-lg) bg-s2 p-2 space-y-2">
-            <ProjectFeedbackButton channel="issues" />
-            <ProjectFeedbackButton channel="telegram" className="px-2.5" />
+            <ProjectFeedbackButton />
           </Surface>
 
           {state.sources.length > 0 && (

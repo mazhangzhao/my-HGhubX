@@ -29,7 +29,7 @@ function TvStartup(){
     return scheduleBootDiagnostics({ layout: false });
   },[]);
   useEffect(()=>{
-    document.title = "HGhubX TV";
+    document.title = "HGhubX Mod TV";
   },[locale]);
   return (
     <TvErrorBoundary name="tv-root">

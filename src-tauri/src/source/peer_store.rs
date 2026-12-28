@@ -176,7 +176,7 @@ pub(crate) fn random_b64url(num_bytes: usize) -> Result<String, String> {
 
 pub(crate) fn default_platform_device_name(edition: &str) -> String {
     if edition.eq_ignore_ascii_case("tv") {
-        return "HGhubX TV".into();
+        return "HGhubX Mod TV".into();
     }
     #[cfg(target_os = "ios")]
     {

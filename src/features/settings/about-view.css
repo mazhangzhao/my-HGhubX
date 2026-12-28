@@ -285,6 +285,10 @@ html.theme-light:not(.theme-dynamic) .hg-about-logo-wrap {
   gap: 10px;
 }
 
+.hg-about-quick-tile:only-child {
+  grid-column: 1 / -1;
+}
+
 .hg-about-quick-tile.ios-button {
   min-height: 76px;
   padding: 12px 13px;

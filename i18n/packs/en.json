@@ -6,7 +6,7 @@
   "htmlLang": "en",
   "dir": "ltr",
   "packVersion": "2.0.0",
-  "author": "@zxsos",
+  "author": "@mazhangzhao",
   "messages": {
     "account.accountActions": "Account Actions",
     "account.accountCreated": "Account created",
@@ -2496,7 +2496,6 @@
     "tv.unpair": "Unpair",
     "tv.unpaired": "Unpaired",
     "tv.updateAssetName": " ({0})",
-    "tv.updateAvailable": "{0} (Update available)",
     "tv.updatePackageIsReadyComplete": "Update package is ready. Complete installation on your TV.",
     "tv.updateToV": "Update to v{0}",
     "tv.usageAgreement": "Usage Agreement",

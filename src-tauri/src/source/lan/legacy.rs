@@ -135,7 +135,7 @@ fn push_page_html(token: &str) -> String {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>HGhubX</title>
+<title>HGhubX Mod</title>
 <style>
 *{{box-sizing:border-box}}
 body{{margin:0;min-height:100vh;background:#071218;color:#f3f6f8;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}}
@@ -154,7 +154,7 @@ textarea:focus{{border-color:#26c6da}}
 <body>
 <div class="card">
   <div class="top">
-    <h1>HGhubX</h1>
+    <h1>HGhubX Mod</h1>
     <button id="fb" class="btn-s" type="button" onclick="document.getElementById('f').click()">File</button>
     <input id="f" type="file" accept=".json,.hgsrc,.txt" hidden>
   </div>
@@ -787,7 +787,7 @@ pub async fn tv_peer_discover() -> Result<Vec<DiscoveredTv>, String> {
                 let Some(port) = v.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p >= 1024) else {
                     continue;
                 };
-                let name = clean_device_name(v.get("name").and_then(Value::as_str).unwrap_or("HGhubX TV"), "HGhubX TV");
+                let name = clean_device_name(v.get("name").and_then(Value::as_str).unwrap_or("HGhubX Mod TV"), "HGhubX Mod TV");
                 let pairing = v.get("pairing").and_then(Value::as_bool).unwrap_or(false);
                 let tv_paired_ids: HashSet<String> = v
                     .get("pairedIds")
@@ -983,7 +983,7 @@ async fn perform_pair(
                         return Ok(TvBidirectionalSyncResult {
                             ok: true,
                             pair_id: None,
-                            tv_name: "HGhubX TV".into(),
+                            tv_name: "HGhubX Mod TV".into(),
                             tv_ip: ip.to_string(),
                             source_name: parsed3
                                 .get("name")
@@ -1016,7 +1016,7 @@ async fn perform_pair(
                 return Ok(TvBidirectionalSyncResult {
                     ok: true,
                     pair_id: None,
-                    tv_name: "HGhubX TV".into(),
+                    tv_name: "HGhubX Mod TV".into(),
                     tv_ip: ip.to_string(),
                     source_name: sn,
                     source_version: sv,
@@ -1067,8 +1067,8 @@ async fn perform_pair(
         parsed
             .get("tvName")
             .and_then(Value::as_str)
-            .unwrap_or("HGhubX TV"),
-        "HGhubX TV",
+            .unwrap_or("HGhubX Mod TV"),
+        "HGhubX Mod TV",
     );
 
     if !pair_id.is_empty() && !pair_key.is_empty() && !tv_device_id.is_empty() {
@@ -1269,7 +1269,7 @@ pub async fn source_lan_push_to_tv(
     include_source: bool,
     sync: Option<TvSyncData>,
 ) -> Result<LanPushClientResult, String> {
-    let res = tv_peer_pair_qr(target_url, "HGhubX".into(), include_source, sync).await?;
+    let res = tv_peer_pair_qr(target_url, "HGhubX Mod".into(), include_source, sync).await?;
     Ok(LanPushClientResult {
         ok: res.ok,
         source_name: res.source_name,

@@ -1110,7 +1110,7 @@ impl LanRuntime {
                     let proto_ver = beacon.proto.iter().copied().max().unwrap_or(2);
                     let changed = self.record_seen_peer(SeenPeer {
                         device_id: beacon.device_id.clone(),
-                        name: clean_device_name(&beacon.name, "HGhubX"),
+                        name: clean_device_name(&beacon.name, "HGhubX Mod"),
                         kind: beacon.kind,
                         edition: beacon.edition,
                         app_version: beacon.app_version,
@@ -1207,8 +1207,8 @@ impl LanRuntime {
                     return;
                 }
                 let name = clean_device_name(
-                    v.get("name").and_then(Value::as_str).unwrap_or("HGhubX TV"),
-                    "HGhubX TV",
+                    v.get("name").and_then(Value::as_str).unwrap_or("HGhubX Mod TV"),
+                    "HGhubX Mod TV",
                 );
                 let changed = self.record_seen_peer(SeenPeer {
                     device_id,
@@ -1491,7 +1491,7 @@ impl LanRuntime {
     ) -> Result<LanPushSession, String> {
         self.set_sink(LanEventSink::Tauri(app));
         if let Some(ref name) = device_name {
-            let clean = clean_device_name(name, "HGhubX TV");
+            let clean = clean_device_name(name, "HGhubX Mod TV");
             let _ = self
                 .persist_peer_store(move |s| s.update_config(Some(clean), None, "tv"))
                 .await;
@@ -1592,7 +1592,7 @@ impl LanRuntime {
             let proto_ver = beacon.proto.iter().copied().max().unwrap_or(2);
             let changed = self.record_seen_peer(SeenPeer {
                 device_id: beacon.device_id.clone(),
-                name: clean_device_name(&beacon.name, "HGhubX"),
+                name: clean_device_name(&beacon.name, "HGhubX Mod"),
                 kind: beacon.kind,
                 edition: beacon.edition,
                 app_version: beacon.app_version,
@@ -1872,7 +1872,7 @@ impl LanRuntime {
                             pair_id: pid.clone(),
                             pair_key: derived.pair_key.clone(),
                             peer_device_id: peer_ident.device_id.clone(),
-                            name: clean_device_name(&peer_ident.name, "HGhubX"),
+                            name: clean_device_name(&peer_ident.name, "HGhubX Mod"),
                             last_ip: ipv4.to_string(),
                             last_port: port,
                             paired_at: now,
@@ -1890,7 +1890,7 @@ impl LanRuntime {
             let cipher = Arc::new(SessionCipher::new_initiator(&derived.session_key)?);
             let peer_info = LanDiscoveredPeer {
                 device_id: peer_ident.device_id,
-                name: clean_device_name(&peer_ident.name, "HGhubX"),
+                name: clean_device_name(&peer_ident.name, "HGhubX Mod"),
                 kind: peer_ident.kind,
                 edition: peer_ident.edition,
                 app_version: peer_ident.app_version,
@@ -1951,7 +1951,7 @@ impl LanRuntime {
             "hg:lan-outgoing-sas",
             &LanOutgoingSas {
                 req_id: req_id.clone(),
-                peer_name: clean_device_name(&peer_ident.name, "HGhubX"),
+                peer_name: clean_device_name(&peer_ident.name, "HGhubX Mod"),
                 sas: derived.sas.clone(),
             },
         );
@@ -2088,7 +2088,7 @@ impl LanRuntime {
                                 pair_id: pid.clone(),
                                 pair_key: derived.pair_key.clone(),
                                 peer_device_id: peer_ident.device_id.clone(),
-                                name: clean_device_name(&peer_ident.name, "HGhubX"),
+                                name: clean_device_name(&peer_ident.name, "HGhubX Mod"),
                                 last_ip: ipv4.to_string(),
                                 last_port: port,
                                 paired_at: now,
@@ -2108,7 +2108,7 @@ impl LanRuntime {
                     };
                     let peer_info = LanDiscoveredPeer {
                         device_id: peer_ident.device_id.clone(),
-                        name: clean_device_name(&peer_ident.name, "HGhubX"),
+                        name: clean_device_name(&peer_ident.name, "HGhubX Mod"),
                         kind: peer_ident.kind.clone(),
                         edition: peer_ident.edition.clone(),
                         app_version: peer_ident.app_version.clone(),

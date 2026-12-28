@@ -170,7 +170,7 @@ const BASE_KEYWORDS: Record<SettingGroup, KeywordSpec> = {
       N_("settings.aboutHghubx"),
       N_("common.termsOfUseAndDisclaimer"),
     ],
-    raw: ["HGhubX"],
+    raw: ["HGhubX Mod"],
   },
 };
 
