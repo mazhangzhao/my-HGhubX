@@ -288,6 +288,8 @@ where
 }
 
 /// 对比 GitHub Release 的 tag 与当前版本（优先 REST API，遇 403/429 限流自动回退官方 `github.com` 静态路径）。
+///
+/// 共存包（modx）禁用应用内更新检查：不再拉取上游 Release，恒返回无更新，避免被上游官方包升级覆盖。
 pub async fn check_for_edition(
     edition: Option<&str>,
     current_override: Option<&str>,
@@ -295,6 +297,14 @@ pub async fn check_for_edition(
     if edition == Some("tv") {
         return check_tv(current_override).await;
     }
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    return Ok(no_standard_update(&current));
+}
+
+#[allow(dead_code)]
+async fn check_for_edition_remote(
+    _current_override: Option<&str>,
+) -> Result<Value, String> {
     let current = env!("CARGO_PKG_VERSION").to_string();
     let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
     let resp = get_with_doh_fallback(
@@ -350,6 +360,20 @@ fn is_tv_release(v: &Value) -> bool {
 }
 
 async fn check_tv(current_override: Option<&str>) -> Result<Value, String> {
+    let default_ver = option_env!("HGHUBX_APP_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+    let current = current_override
+        .map(version_in)
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| default_ver.to_string());
+    // 共存包（modx）禁用 TV 版更新检查：恒返回无更新，不再请求上游 Release。
+    return Ok(json!({
+        "current": current, "latest": "", "has_update": false,
+        "url": format!("https://github.com/{REPO}/releases"),
+    }));
+}
+
+#[allow(dead_code)]
+async fn check_tv_remote(current_override: Option<&str>) -> Result<Value, String> {
     let default_ver = option_env!("HGHUBX_APP_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
     let current = current_override
         .map(version_in)

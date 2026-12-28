@@ -8,8 +8,6 @@ import { usePendingDeepLink } from "../shared/lib/deepLink";
 import { installAndroidBrowserFetchBridge } from "../shared/lib/sourceBrowserFetch";
 import { usePendingSourceFile, type PendingSourceFile } from "../shared/lib/sourceFileImport";
 import { AppProvider, usePreferences, useSourceState } from "../shared/model/store";
-import { checkAppUpdateInBackground, useAppUpdateDialog } from "../shared/model/appUpdater";
-import { watchUpdateChecks } from "../shared/lib/updateSchedule";
 import { tr, useLocale } from "../shared/i18n";
 import { syncNativeVerifyTitle } from "../shared/lib/systemTheme";
 import SleepTimerHost from "../shared/ui/SleepTimerHost";
@@ -23,7 +21,6 @@ const QuickLanguageBar = lazy(() => import("../shared/ui/QuickLanguageBar"));
 const Settings = lazy(() => import("../features/settings/Settings"));
 const SourceOnboarding = lazy(() => import("./startup/SourceOnboarding"));
 const SourceImportPrompt = lazy(() => import("./SourceImportPrompt"));
-const UpdateDialogHost = lazy(() => import("../features/settings/UpdateDialog"));
 const OledBurnInGuard = lazy(() => import("../shared/ui/OledBurnInGuard"));
 const BrowserVerifyOverlay = lazy(() => import("../shared/ui/BrowserVerifyOverlay"));
 
@@ -85,16 +82,6 @@ function DeepLinkImportPrompt({
   );
 }
 
-function LazyUpdateDialogHost() {
-  const open = useAppUpdateDialog() !== null;
-  if (!open) return null;
-  return (
-    <Suspense fallback={null}>
-      <UpdateDialogHost />
-    </Suspense>
-  );
-}
-
 function LazyOledBurnInGuard() {
   const { oledGuard } = usePreferences();
   if (!oledGuard) return null;
@@ -133,10 +120,8 @@ function PreSourceShell({
   hasPendingImport: boolean;
 }) {
   const [wide, setWide] = useState(() => window.innerWidth >= 600);
-  const updateDialogOpen = useAppUpdateDialog() !== null;
   const hasBackConsumer = useHasBackConsumer();
   const settingsLayerRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     const onResize = () => setWide(window.innerWidth >= 600);
     window.addEventListener("resize", onResize);
@@ -206,7 +191,7 @@ function PreSourceShell({
                 />
               </Suspense>
             </div>
-            {!(settingsOpen || updateDialogOpen || hasPendingImport) && (
+            {!(settingsOpen || hasPendingImport) && (
               <Suspense fallback={null}>
                 <QuickLanguageBar surface="launch" docked />
               </Suspense>
@@ -236,8 +221,6 @@ function SourceGate() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pendingDeepLink, clearPendingDeepLink] = usePendingDeepLink();
   const [pendingSourceFile, clearPendingSourceFile] = usePendingSourceFile();
-
-  useEffect(() => watchUpdateChecks(checkAppUpdateInBackground), []);
 
   useEffect(() => installAndroidBrowserFetchBridge(), []);
 
@@ -274,7 +257,6 @@ function SourceGate() {
           <App />
         </ErrorBoundary>
       )}
-      <LazyUpdateDialogHost />
       <DeepLinkImportPrompt
         link={pendingDeepLink}
         clearLink={clearPendingDeepLink}

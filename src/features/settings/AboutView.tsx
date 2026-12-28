@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { api, APP_VERSION, isMobile, platform } from "../../shared/api/api";
 import { tr, useLocale } from "../../shared/i18n";
 import { registerOverlayBack } from "../../shared/lib/back";
 import { copyText } from "../../shared/lib/clipboard";
-import { checkAppUpdate, openAppUpdateDialog, useAppUpdate } from "../../shared/model/appUpdater";
 import { useToast } from "../../shared/model/store";
 import { useEdgeSwipeBack } from "../../shared/ui/hooks/useEdgeSwipeBack";
-import { IBack, IChevR, IInfo, ILink, ILockF, IRefresh, ISendF, Logo } from "../../shared/ui/icons";
+import { IBack, IChevR, IInfo, ILink, ILockF, ISendF, Logo } from "../../shared/ui/icons";
 import { Button } from "../../shared/ui/ios/controls";
 import { useDialogFocusTrap } from "../../shared/ui/ios/dialogFocus";
-import { Loader } from "../../shared/ui/ios/effects";
 import { DialogHeader, Modal } from "../../shared/ui/ui";
 import "./about-view.css";
 
@@ -76,9 +74,6 @@ export default function AboutView({
 }) {
   useLocale();
   const toast = useToast();
-  const appUpdate = useAppUpdate();
-  const [checking, setChecking] = useState(false);
-  const checkingRef = useRef(false);
   const subpageRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -126,25 +121,6 @@ export default function AboutView({
     }
   };
 
-  const handleCheckUpdate = async () => {
-    if (checkingRef.current) return;
-    checkingRef.current = true;
-    setChecking(true);
-    try {
-      const info = await checkAppUpdate();
-      if (info.has_update) {
-        openAppUpdateDialog(info);
-      } else {
-        toast(tr("update.alreadyOnLatestVersionV", info.current), "ok");
-      }
-    } catch {
-      toast(tr("update.updateCheckFailed"), "info");
-    } finally {
-      checkingRef.current = false;
-      setChecking(false);
-    }
-  };
-
   const brandCardContent = (
     <div className="hg-about-stack">
       <div className="hg-about-hero">
@@ -165,36 +141,6 @@ export default function AboutView({
             </span>
           </Button>
         </div>
-
-        {appUpdate?.has_update ? (
-          <Button
-            className="hg-about-update-bar is-available"
-            onClick={() => openAppUpdateDialog(appUpdate)}
-          >
-            <span className="hg-about-update-left">
-              <span className="hg-about-update-dot" aria-hidden="true" />
-              <span className="hg-about-update-text">{tr("common.newVersionV", appUpdate.latest)}</span>
-            </span>
-            <span className="hg-about-update-right">
-              <span>{tr("update.update")}</span>
-              <IChevR size={14} />
-            </span>
-          </Button>
-        ) : (
-          <Button
-            className="hg-about-update-bar"
-            disabled={checking}
-            onClick={() => void handleCheckUpdate()}
-          >
-            <span className="hg-about-update-left">
-              {checking ? <Loader label={tr("update.checking")} className="size-4" /> : <IRefresh size={15} className="text-mut" />}
-              <span className="hg-about-update-text">{checking ? tr("update.checking") : tr("common.checkForUpdates")}</span>
-            </span>
-            <span className="hg-about-update-right text-dim">
-              <IChevR size={14} />
-            </span>
-          </Button>
-        )}
       </div>
 
       <div className="hg-about-quick-grid">

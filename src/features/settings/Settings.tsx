@@ -15,9 +15,7 @@ import { LanInterconnectIcon } from "./lan/lanIcons";
 import ContentPreferencesSettings from "./ContentPreferencesSettings";
 import SettingsSection from "./SettingsSection";
 import SettingsDisclosure from "./SettingsDisclosure";
-import AppUpdateSettings from "./AppUpdateSettings";
 import AboutView from "./AboutView";
-import { useAppUpdate } from "../../shared/model/appUpdater";
 import { USAGE_AGREEMENT_VERSION } from "../../shared/storage/usageAgreement";
 import { autoLineEnabled, setAutoLine } from "../../shared/network/autoLine";
 import { clearPlaybackLog, exportPlaybackLog, formatLogSize, initPlaybackLog, LOG_LIMIT_TIERS, refreshPlaybackLogStatus, setPlaybackLog, setPlaybackLogLimit, tracePlayback, usePlaybackLog } from "../../shared/diagnostics/playbackDiagnostics";
@@ -244,7 +242,6 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
   const [cacheSavingLimit, setCacheSavingLimit] = useState(false);
   const [lineError, setLineError] = useState("");
   const [clearing, setClearing] = useState(false);
-  const appUpdate = useAppUpdate();
   const playbackLog = usePlaybackLog();
   const [exportingLog, setExportingLog] = useState(false);
   const [logSavingLimit, setLogSavingLimit] = useState(false);
@@ -489,7 +486,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
     ? `${playbackLog.enabled ? tr("settings.detailedLogsOn") : tr("settings.basicLogsOnly")} · ${formatLogSize(playbackLog.usedBytes)}`
     : (playbackLog.enabled ? tr("settings.detailedLogsOn") : tr("settings.basicLogsOnly"));
   const storageSummary = playbackLog.enabled ? `${dataSummary} · ${tr("settings.detailedLogsOn")}` : dataSummary;
-  const aboutSummary = appUpdate?.has_update ? tr("common.newVersionV", appUpdate.latest) : `v${APP_VERSION}`;
+  const aboutSummary = `v${APP_VERSION}`;
   const handleToggleAutoLine = useCallback((on: boolean) => {
     void setAutoLine(on).catch(() => toast(tr("settings.failedToPauseAutoLineSelection"), "info"));
     setAutoLineOn(on);
@@ -1350,7 +1347,6 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
           </>, clustered);
       case "about":
         return section("about", aboutSummary, () => <>
-            <AppUpdateSettings available={appUpdate} />
             <Button onClick={() => setAbout(true)} className="ios-settings-row text-left pressable">
               <span className="ios-setting-icon"><IInfo size={16} /></span>
               <div className="flex-1">
@@ -1425,7 +1421,6 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                         >
                           <span className="shrink-0 flex items-center" aria-hidden="true">{groupIcons[group]}</span>
                           <span className="ios-settings-rail-label">{tr(SETTING_GROUP_TITLES[group])}</span>
-                          {group === "about" && appUpdate?.has_update && <span aria-hidden="true" className="ios-settings-rail-dot" />}
                         </Button>
                       ))}
                     </div>

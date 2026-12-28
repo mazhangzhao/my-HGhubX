@@ -64,7 +64,6 @@ import { useAndroidMd3Enabled } from "../shared/lib/dynamicColor";
 import { isNativePipActive, subscribeNativePip } from "../features/playback/nativePip";
 import { isVideoInWebPip, subscribeWebPip } from "../features/playback/webPip";
 import AppUpdateDot from "../shared/ui/AppUpdateDot";
-import { useAppUpdate, useAppUpdateDialog, useAppUpdatePromptVisible } from "../shared/model/appUpdater";
 import { formatUserError } from "../shared/api/errorFormat";
 import { N_, tr, useLocale } from "../shared/i18n";
 import DemoSourceBanner from "./DemoSourceBanner";
@@ -78,7 +77,6 @@ const DesktopRail = lazy(() => loadDesktopChrome().then(module => ({ default: mo
 const DesktopMiniPipOverlay = lazy(() => import("./shell/DesktopMiniPipOverlay"));
 const ResizeHandles = lazy(() => import("./shell/ResizeHandles"));
 const QuickLanguageBar = lazy(() => import("../shared/ui/QuickLanguageBar"));
-const LazyAppUpdatePrompt = lazy(() => import("../features/settings/AppUpdatePrompt"));
 
 // Local chunks load on first visit; visited tabs stay mounted as before.
 // Feed (+ hls.js) is separated from the initial shell so cold start mounts chrome and
@@ -1786,7 +1784,7 @@ const DesktopShell = memo(function DesktopShell({ sourceOverlayOpen, updatePromp
       <div className="relative flex-1 min-h-0">
         <ShellInner collapsed={collapsed || theater} theater={theater} portraitDocked={portraitDocked} sourceOverlayOpen={sourceOverlayOpen} langBarSuppressed={langBarSuppressed} onOpenSourceSwitcher={onOpenSourceSwitcher} />
       </div>
-      <AppUpdatePromptGate suppressed={updatePromptSuppressed || portraitDocked || miniPipActive} />
+      <AppUpdatePromptGate />
       {miniPipActive && (
         <Suspense fallback={null}>
           <DesktopMiniPipOverlay />
@@ -1802,16 +1800,9 @@ const DesktopShell = memo(function DesktopShell({ sourceOverlayOpen, updatePromp
   );
 });
 
-const AppUpdatePromptGate = memo(function AppUpdatePromptGate({ suppressed }: { suppressed: boolean }) {
-  const info = useAppUpdate();
-  const visible = useAppUpdatePromptVisible();
-  const dialogOpen = useAppUpdateDialog() !== null;
-  if (suppressed || !visible || !info || dialogOpen) return null;
-  return (
-    <Suspense fallback={null}>
-      <LazyAppUpdatePrompt suppressed={false} />
-    </Suspense>
-  );
+/* 共存包禁用应用内更新提示：更新弹窗/浮动提示不再挂载。 */
+const AppUpdatePromptGate = memo(function AppUpdatePromptGate() {
+  return null;
 });
 
 const DesktopQuickLanguageBar = memo(function DesktopQuickLanguageBar({ baseSuppressed }: { baseSuppressed: boolean }) {
@@ -1976,7 +1967,7 @@ const MobileShell = memo(function MobileShell({ sourceOverlayOpen, updatePromptS
       <div className="relative flex-1 min-h-0">
         <AppBody sourceOverlayOpen={sourceOverlayOpen} onOpenSourceSwitcher={onOpenSourceSwitcher} />
       </div>
-      <AppUpdatePromptGate suppressed={updatePromptSuppressed} />
+      <AppUpdatePromptGate />
     </div>
   );
 });
@@ -2652,7 +2643,6 @@ const App = memo(function App() {
     return () => window.removeEventListener("hg:always-on-top-changed", onAlwaysOnTopChanged);
   }, [toast]);
 
-  const updateDialogOpen = useAppUpdateDialog() !== null;
   const topStack = stack[stack.length - 1];
   const topStackKind = topStack?.kind;
   const updatePromptSuppressed =
@@ -2660,7 +2650,6 @@ const App = memo(function App() {
   const langBarSuppressed =
     isMobile ||
     updatePromptSuppressed ||
-    updateDialogOpen ||
     topStackKind === "feed" ||
     topStackKind === "post";
 
