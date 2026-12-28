@@ -2496,7 +2496,6 @@
     "tv.unpair": "解除配对",
     "tv.unpaired": "已解除配对",
     "tv.updateAssetName": "（{0}）",
-    "tv.updateAvailable": "{0}（有新版本）",
     "tv.updatePackageIsReadyComplete": "更新包已就绪，请在电视上完成安装。",
     "tv.updateToV": "一键更新至 v{0}",
     "tv.usageAgreement": "查看使用协议",
