@@ -358,6 +358,10 @@ pub struct CatalogChannel {
     pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// Optional per-channel cover aspect hint (`"portrait"`, `"landscape"`, `"square"`, or `"auto"`).
+    /// When omitted or `"auto"`, the source-level cover aspect applies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_aspect: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sorts: Vec<CatalogSort>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1750,6 +1754,19 @@ pub fn validate_package(pkg: &SourcePackage) -> Result<(), String> {
                     return Err(crate::i18n_err::fmt1(
                         "error.sourceManifestInvalidField",
                         "catalog.channels.icon",
+                    ));
+                }
+            }
+            if let Some(raw_channel_aspect) = ch.cover_aspect.as_deref() {
+                let channel_aspect = raw_channel_aspect.trim();
+                if !channel_aspect.eq_ignore_ascii_case("portrait")
+                    && !channel_aspect.eq_ignore_ascii_case("landscape")
+                    && !channel_aspect.eq_ignore_ascii_case("square")
+                    && !channel_aspect.eq_ignore_ascii_case("auto")
+                {
+                    return Err(crate::i18n_err::fmt1(
+                        "error.sourceManifestInvalidField",
+                        "catalog.channels.coverAspect",
                     ));
                 }
             }

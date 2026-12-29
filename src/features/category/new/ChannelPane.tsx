@@ -36,6 +36,7 @@ export type ResolvedChannel = {
   id: string;
   label: string;
   kind: "video" | "post" | "feed";
+  coverAspect?: "portrait" | "landscape" | "square" | "auto";
   sorts?: readonly CatalogSort[];
   preview?: { cate?: string; moreCate?: string };
   Icon: typeof IFilm;

@@ -175,7 +175,7 @@ const BASE_KEYWORDS: Record<SettingGroup, KeywordSpec> = {
 };
 
 export function availableSettingGroups(_env: Pick<SettingsSearchEnv, "isMobile">): SettingGroup[] {
-  return [...SETTING_GROUPS];
+  return SETTING_GROUPS.filter((group) => group !== "lan");
 }
 
 function groupHaystack(group: SettingGroup, env: SettingsSearchEnv, summary?: string): string {

@@ -56,6 +56,8 @@ const LanInterconnect = lazy(() => import("./LanInterconnect"));
 import { EngineChoice } from "../playback/native/EngineChoice";
 const UsageAgreementText = lazy(() => import("../../shared/ui/UsageAgreement").then((m) => ({ default: m.UsageAgreementText })));
 
+const HIDDEN_SETTING_GROUPS: ReadonlySet<SettingGroup> = new Set<SettingGroup>(["lan"]);
+
 function IShield({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -747,6 +749,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
   };
 
   const renderGroup = (group: SettingGroup, clustered: boolean): ReactNode => {
+    if (HIDDEN_SETTING_GROUPS.has(group)) return null;
     switch (group) {
       case "general":
         return section("general", generalSummary, () => <>

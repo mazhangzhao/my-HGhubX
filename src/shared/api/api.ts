@@ -879,6 +879,8 @@ export type CatalogChannel = {
   label: string;
   kind?: string;
   icon?: string;
+  /** Per-channel cover aspect hint; omitted/"auto" falls back to the source-level aspect. */
+  coverAspect?: "portrait" | "landscape" | "square" | "auto";
   sorts?: CatalogSort[];
   preview?: CatalogPreview;
 };

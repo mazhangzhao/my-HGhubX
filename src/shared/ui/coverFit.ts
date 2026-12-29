@@ -29,6 +29,8 @@ type PersistedAspectStore = {
 
 let activeSourceId: string | null = null;
 let activeDeclaredAspect: CoverAspect | null = null;
+/** Per-channel declared aspect override; takes priority over the source-level aspect. */
+let activeChannelAspect: CoverAspect | null = null;
 let activeAspect: CoverAspect = "portrait";
 let activeHasCachedAspect = false;
 let activeSourceEpoch = 0;
@@ -170,6 +172,17 @@ function commitActiveAspect(next: CoverAspect, persist: boolean): void {
   if (changed) emitAspectChange();
 }
 
+function applySourceLevel(): void {
+  if (activeDeclaredAspect) {
+    activeHasCachedAspect = true;
+    commitActiveAspect(activeDeclaredAspect, false);
+    return;
+  }
+  const cached = activeSourceId ? loadPersistedMap()[activeSourceId] ?? null : null;
+  activeHasCachedAspect = cached !== null;
+  commitActiveAspect(cached ?? "portrait", false);
+}
+
 export function setActiveCoverAspectSource(
   sourceId: string | null,
   declaredAspect?: CoverAspect | string | null,
@@ -178,12 +191,17 @@ export function setActiveCoverAspectSource(
   const normalizedDeclared = normalizeCoverAspect(declaredAspect);
   const sameSource = cleanId === activeSourceId && normalizedDeclared === activeDeclaredAspect;
   if (sameSource) {
-    syncDocumentCoverAspect(activeAspect);
+    if (activeChannelAspect !== null) {
+      syncDocumentCoverAspect(activeAspect);
+      return;
+    }
+    applySourceLevel();
     return;
   }
 
   activeSourceId = cleanId;
   activeDeclaredAspect = normalizedDeclared;
+  activeChannelAspect = null;
   activeSourceEpoch += 1;
   videoVotes = { portrait: 0, square: 0, landscape: 0 };
   postVotes = { portrait: 0, square: 0, landscape: 0 };
@@ -191,15 +209,23 @@ export function setActiveCoverAspectSource(
   postTotal = 0;
   votedUrls.clear();
 
-  if (normalizedDeclared) {
-    activeHasCachedAspect = true;
-    commitActiveAspect(normalizedDeclared, false);
+  applySourceLevel();
+}
+
+/**
+ * Apply the active channel's declared cover aspect. Passing null / omitted / "auto"
+ * removes the channel override and falls back to the source-level aspect.
+ */
+export function setActiveCoverAspectChannel(
+  channelAspect?: CoverAspect | string | null,
+): void {
+  const normalized = normalizeCoverAspect(channelAspect);
+  activeChannelAspect = normalized;
+  if (normalized) {
+    commitActiveAspect(normalized, false);
     return;
   }
-
-  const cached = cleanId ? loadPersistedMap()[cleanId] ?? null : null;
-  activeHasCachedAspect = cached !== null;
-  commitActiveAspect(cached ?? "portrait", false);
+  applySourceLevel();
 }
 
 export function getActiveCoverAspect(): CoverAspect {
@@ -258,7 +284,7 @@ function voteSourceCoverAspect(
   role: CoverRole,
   expectedEpoch?: number,
 ): void {
-  if (activeDeclaredAspect !== null) return;
+  if (activeChannelAspect !== null || activeDeclaredAspect !== null) return;
   if (expectedEpoch !== undefined && expectedEpoch !== activeSourceEpoch) return;
   if (!url || votedUrls.has(url)) return;
   if (role === "post" && videoTotal > 0) return;

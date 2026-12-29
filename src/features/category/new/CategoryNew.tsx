@@ -24,6 +24,7 @@ import { useContentPreferences } from "../../../shared/model/contentPreferences"
 import { ErrorRecoveryActions } from "../../../shared/ui/ErrorRecoveryActions";
 import { ActiveSourcePill } from "../../../shared/ui/ActiveSourcePill";
 import { CoverBlurToggle } from "../../../shared/ui/CoverBlurToggle";
+import { setActiveCoverAspectChannel } from "../../../shared/ui/coverFit";
 import {
   IAward,
   IClock,
@@ -118,6 +119,7 @@ export default function CategoryNew({
         id: ch.id,
         label: ch.label,
         kind: ch.kind === "post" ? "post" : "video",
+        coverAspect: ch.coverAspect,
         sorts: ch.sorts,
         preview: ch.preview,
         Icon: resolveCatalogIcon(
@@ -329,6 +331,12 @@ export default function CategoryNew({
 
   const activeChannel = tabs[Math.min(activeTab, tabs.length - 1)];
   const activeChannelId = activeChannel?.id;
+
+  // 频道级封面框比例覆盖：当前频道声明优先，离开分类页或切回无声明频道时回退源级。
+  useEffect(() => {
+    setActiveCoverAspectChannel(activeChannel?.coverAspect);
+    return () => setActiveCoverAspectChannel(null);
+  }, [activeChannel?.coverAspect]);
 
   // 已访问过的频道常驻挂载、非当前项用 CSS 隐藏，各自列表/滚动/排序得以保留且不重拉；
   // 超出常驻上限时淘汰最久未用的频道。
