@@ -8,10 +8,10 @@ export type HlsUnwrapEncoding = "flag-zlib" | "raw" | "zlib";
 export type ImageDecryptKeyEncoding = "utf8" | "hex" | "base64";
 
 export type ImageDecryptConfig =
-  | { algorithm: "aes-128-cbc"; key: string; iv: string; keyEncoding?: ImageDecryptKeyEncoding }
-  | { algorithm: "aes-128-ecb"; key: string; keyEncoding?: ImageDecryptKeyEncoding }
-  | { algorithm: "aes-256-cbc"; key: string; iv: string; keyEncoding?: ImageDecryptKeyEncoding }
-  | { algorithm: "aes-256-ecb"; key: string; keyEncoding?: ImageDecryptKeyEncoding }
+  | { algorithm: "aes-128-cbc"; key: string; iv: string; keyEncoding?: ImageDecryptKeyEncoding; /** 双层封面：解密后明文本身是一层 base64，再解码一次取图片字节。仅 AES 可用。 */ innerBase64?: boolean }
+  | { algorithm: "aes-128-ecb"; key: string; keyEncoding?: ImageDecryptKeyEncoding; innerBase64?: boolean }
+  | { algorithm: "aes-256-cbc"; key: string; iv: string; keyEncoding?: ImageDecryptKeyEncoding; innerBase64?: boolean }
+  | { algorithm: "aes-256-ecb"; key: string; keyEncoding?: ImageDecryptKeyEncoding; innerBase64?: boolean }
   | {
       algorithm: "xor";
       /** 重复异或密钥（按 keyEncoding 解码后 1~256 字节）。 */

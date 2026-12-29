@@ -87,9 +87,13 @@ export function PlaybackTime({ clock, duration, padMinutes = false, active = tru
   const format = (value: number) => {
     if (!padMinutes) return fmtTime(value);
     const safe = Number.isFinite(value) && value > 0 ? value : 0;
-    const minutes = Math.floor(safe / 60).toString().padStart(2, "0");
-    const seconds = Math.floor(safe % 60).toString().padStart(2, "0");
-    return `${minutes}:${seconds}`;
+    const total = Math.floor(safe);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const ss = total % 60;
+    const mm = m.toString().padStart(2, "0");
+    const ss2 = ss.toString().padStart(2, "0");
+    return h > 0 ? `${h}:${mm}:${ss2}` : `${mm}:${ss2}`;
   };
   return <span {...props}>{format(time)}{duration !== undefined && <> / {format(duration)}</>}</span>;
 }

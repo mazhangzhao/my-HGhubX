@@ -12,6 +12,8 @@ use crate::source::manifest::{HlsUnwrapEncoding, HlsUnwrapSpec, ImageDecryptSpec
 use aes::cipher::consts::U16;
 use aes::cipher::{BlockDecrypt, KeyInit};
 use aes::{Aes128, Aes256};
+use base64::engine::general_purpose::{STANDARD as B64_STD, URL_SAFE_NO_PAD as B64_URL};
+use base64::Engine as _;
 use flate2::read::ZlibDecoder;
 use std::io::Read;
 
@@ -984,24 +986,24 @@ pub(crate) fn decode_image_sync(
             "invalid cover image format (active source declares no imageDecrypt config)".into(),
         );
     };
-    let plain = match spec {
-        ImageDecryptSpec::Aes128Cbc { key, iv } => {
-            aes_128_cbc_decrypt(bytes, key, iv).map(strip_pkcs7_padding)
+    let (plain, inner_b64) = match spec {
+        ImageDecryptSpec::Aes128Cbc { key, iv, inner_b64 } => {
+            (aes_128_cbc_decrypt(bytes, key, iv).map(strip_pkcs7_padding), *inner_b64)
         }
-        ImageDecryptSpec::Aes128Ecb { key } => {
-            aes_128_ecb_decrypt(bytes, key).map(strip_pkcs7_padding)
+        ImageDecryptSpec::Aes128Ecb { key, inner_b64 } => {
+            (aes_128_ecb_decrypt(bytes, key).map(strip_pkcs7_padding), *inner_b64)
         }
-        ImageDecryptSpec::Aes256Cbc { key, iv } => {
-            aes_256_cbc_decrypt(bytes, key, iv).map(strip_pkcs7_padding)
+        ImageDecryptSpec::Aes256Cbc { key, iv, inner_b64 } => {
+            (aes_256_cbc_decrypt(bytes, key, iv).map(strip_pkcs7_padding), *inner_b64)
         }
-        ImageDecryptSpec::Aes256Ecb { key } => {
-            aes_256_ecb_decrypt(bytes, key).map(strip_pkcs7_padding)
+        ImageDecryptSpec::Aes256Ecb { key, inner_b64 } => {
+            (aes_256_ecb_decrypt(bytes, key).map(strip_pkcs7_padding), *inner_b64)
         }
         ImageDecryptSpec::Xor { key, offset, limit } => {
-            Some(xor_transform(bytes, key, *offset, *limit))
+            (Some(xor_transform(bytes, key, *offset, *limit)), false)
         }
         ImageDecryptSpec::PrefixStrip { .. } => unreachable!(),
-        ImageDecryptSpec::MagicScan { max_scan_bytes } => {
+        ImageDecryptSpec::MagicScan { max_scan_bytes } => (
             scan_image_magic_offset(&bytes, *max_scan_bytes).map(|off| {
                 let len = bytes.len();
                 if off > 0 {
@@ -1009,13 +1011,29 @@ pub(crate) fn decode_image_sync(
                     bytes.truncate(len - off);
                 }
                 bytes
-            })
-        }
-    }
-    .ok_or_else(|| "cover image decryption failed".to_string())?;
-    let kind = image_kind(&plain)
+            }),
+            false,
+        ),
+    };
+    let plain = plain.ok_or_else(|| "cover image decryption failed".to_string())?;
+    let image_bytes = if inner_b64 {
+        decode_inner_b64(&plain).ok_or_else(|| "invalid cover image format".to_string())?
+    } else {
+        plain
+    };
+    let kind = image_kind(&image_bytes)
         .ok_or_else(|| "invalid cover image format".to_string())?;
-    Ok((kind.to_string(), plain))
+    Ok((kind.to_string(), image_bytes))
+}
+
+/// Decode an ASCII base64 text payload (double-layer covers: decrypt → base64 → image bytes).
+fn decode_inner_b64(raw: &[u8]) -> Option<Vec<u8>> {
+    let s = std::str::from_utf8(raw).ok()?;
+    let trimmed = s.trim();
+    B64_STD
+        .decode(trimmed.as_bytes())
+        .or_else(|_| B64_URL.decode(trimmed.as_bytes()))
+        .ok()
 }
 
 pub(crate) async fn decode_image_response(
@@ -1034,4 +1052,66 @@ pub(crate) async fn decode_image_response(
     tokio::task::spawn_blocking(move || decode_image_sync(bytes, spec.as_ref()))
         .await
         .map_err(|_| "cover image decryption failed".to_string())?
+}
+
+#[cfg(test)]
+mod inner_b64_image_tests {
+    use super::*;
+    use aes::cipher::BlockEncrypt;
+    use base64::engine::general_purpose::STANDARD as B64_STD;
+    use base64::Engine as _;
+
+    fn pkcs7_pad(data: &[u8], block: usize) -> Vec<u8> {
+        let pad = block - data.len() % block;
+        let mut out = data.to_vec();
+        out.extend(std::iter::repeat(pad as u8).take(pad));
+        out
+    }
+
+    fn cbc_encrypt(plain: &[u8], key: &[u8; 16], iv: &[u8; 16]) -> Vec<u8> {
+        let cipher = Aes128::new_from_slice(key).expect("key");
+        let padded = pkcs7_pad(plain, 16);
+        let mut prev = *iv;
+        let mut out = Vec::with_capacity(padded.len());
+        for block in padded.chunks(16) {
+            let mut x = aes::Block::clone_from_slice(block);
+            for j in 0..16 {
+                x[j] ^= prev[j];
+            }
+            cipher.encrypt_block(&mut x);
+            prev = x;
+            out.extend_from_slice(&x);
+        }
+        out
+    }
+
+    fn fake_image() -> Vec<u8> {
+        [&PNG_SIG[..], &[1u8, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12][..]].concat()
+    }
+
+    #[test]
+    fn double_layer_aes_then_base64_decodes_image() {
+        let key = [7u8; 16];
+        let iv = [3u8; 16];
+        let image = fake_image();
+        let inner_b64 = B64_STD.encode(&image);
+        let ciphertext = cbc_encrypt(inner_b64.as_bytes(), &key, &iv);
+
+        let spec = ImageDecryptSpec::Aes128Cbc { key, iv, inner_b64: true };
+        let (kind, bytes) = decode_image_sync(ciphertext, Some(&spec)).expect("decrypt");
+        assert_eq!(kind, "image/png");
+        assert_eq!(bytes, image);
+    }
+
+    #[test]
+    fn inner_b64_off_leaves_base64_plaintext_unrecognized() {
+        let key = [7u8; 16];
+        let iv = [3u8; 16];
+        let image = fake_image();
+        let inner_b64 = B64_STD.encode(&image);
+        let ciphertext = cbc_encrypt(inner_b64.as_bytes(), &key, &iv);
+
+        let spec = ImageDecryptSpec::Aes128Cbc { key, iv, inner_b64: false };
+        assert!(decode_image_sync(ciphertext, Some(&spec)).is_err());
+    }
 }

@@ -166,6 +166,10 @@ pub struct ImageDecryptConfig {
     /// Optional max scan prefix window for `magic-scan` / `prefix-strip` (`16..=4096`, default `4096`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_scan_bytes: Option<u32>,
+    /// Double-layer covers only: after AES decrypt the plaintext is itself a base64
+    /// string; decode it once more to obtain the image bytes. Only AES algorithms accept it.
+    #[serde(default)]
+    pub inner_base64: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,16 +177,20 @@ pub enum ImageDecryptSpec {
     Aes128Cbc {
         key: [u8; 16],
         iv: [u8; 16],
+        inner_b64: bool,
     },
     Aes128Ecb {
         key: [u8; 16],
+        inner_b64: bool,
     },
     Aes256Cbc {
         key: [u8; 32],
         iv: [u8; 16],
+        inner_b64: bool,
     },
     Aes256Ecb {
         key: [u8; 32],
+        inner_b64: bool,
     },
     Xor {
         key: Vec<u8>,
@@ -1947,6 +1955,10 @@ pub fn parse_image_decrypt(cfg: &ImageDecryptConfig) -> Result<ImageDecryptSpec,
     let alg = cfg.algorithm.trim().to_ascii_lowercase();
     let enc = parse_key_encoding(cfg.key_encoding.as_deref())?;
     let invalid = |field: &str| crate::i18n_err::fmt1("error.sourceManifestInvalidField", field);
+    let inner_b64 = cfg.inner_base64;
+    if inner_b64 && !alg.starts_with("aes-") {
+        return Err(invalid("media.imageDecrypt.innerBase64"));
+    }
 
     match alg.as_str() {
         "aes-128-cbc" => {
@@ -1961,7 +1973,7 @@ pub fn parse_image_decrypt(cfg: &ImageDecryptConfig) -> Result<ImageDecryptSpec,
             let iv_raw = cfg.iv.as_deref().ok_or_else(|| invalid("media.imageDecrypt.iv"))?;
             let key = decode_fixed_key_material::<16>(key_raw, enc, "media.imageDecrypt.key")?;
             let iv = decode_fixed_key_material::<16>(iv_raw, enc, "media.imageDecrypt.iv")?;
-            Ok(ImageDecryptSpec::Aes128Cbc { key, iv })
+            Ok(ImageDecryptSpec::Aes128Cbc { key, iv, inner_b64 })
         }
         "aes-128-ecb" => {
             if cfg.iv.is_some()
@@ -1974,7 +1986,7 @@ pub fn parse_image_decrypt(cfg: &ImageDecryptConfig) -> Result<ImageDecryptSpec,
             }
             let key_raw = cfg.key.as_deref().ok_or_else(|| invalid("media.imageDecrypt.key"))?;
             let key = decode_fixed_key_material::<16>(key_raw, enc, "media.imageDecrypt.key")?;
-            Ok(ImageDecryptSpec::Aes128Ecb { key })
+            Ok(ImageDecryptSpec::Aes128Ecb { key, inner_b64 })
         }
         "aes-256-cbc" => {
             if cfg.offset.is_some()
@@ -1988,7 +2000,7 @@ pub fn parse_image_decrypt(cfg: &ImageDecryptConfig) -> Result<ImageDecryptSpec,
             let iv_raw = cfg.iv.as_deref().ok_or_else(|| invalid("media.imageDecrypt.iv"))?;
             let key = decode_fixed_key_material::<32>(key_raw, enc, "media.imageDecrypt.key")?;
             let iv = decode_fixed_key_material::<16>(iv_raw, enc, "media.imageDecrypt.iv")?;
-            Ok(ImageDecryptSpec::Aes256Cbc { key, iv })
+            Ok(ImageDecryptSpec::Aes256Cbc { key, iv, inner_b64 })
         }
         "aes-256-ecb" => {
             if cfg.iv.is_some()
@@ -2001,7 +2013,7 @@ pub fn parse_image_decrypt(cfg: &ImageDecryptConfig) -> Result<ImageDecryptSpec,
             }
             let key_raw = cfg.key.as_deref().ok_or_else(|| invalid("media.imageDecrypt.key"))?;
             let key = decode_fixed_key_material::<32>(key_raw, enc, "media.imageDecrypt.key")?;
-            Ok(ImageDecryptSpec::Aes256Ecb { key })
+            Ok(ImageDecryptSpec::Aes256Ecb { key, inner_b64 })
         }
         "xor" => {
             if cfg.iv.is_some() || cfg.strip_bytes.is_some() || cfg.max_scan_bytes.is_some() {
@@ -2367,5 +2379,54 @@ mod catalog_sort_tests {
         })))
         .expect("disabled register should deserialize");
         super::validate_package(&disabled_reg).expect("disabled register without fields should pass");
+    }
+}
+
+#[cfg(test)]
+mod image_decrypt_inner_b64_tests {
+    use super::*;
+
+    fn aes_cfg(inner: bool) -> ImageDecryptConfig {
+        ImageDecryptConfig {
+            algorithm: "aes-128-cbc".into(),
+            key: Some("0123456789abcdef".into()),
+            iv: Some("0123456789abcdef".into()),
+            key_encoding: None,
+            offset: None,
+            limit: None,
+            strip_bytes: None,
+            max_scan_bytes: None,
+            inner_base64: inner,
+        }
+    }
+
+    #[test]
+    fn aes_accepts_inner_b64_flag() {
+        let spec = parse_image_decrypt(&aes_cfg(true)).expect("aes inner b64 should parse");
+        match spec {
+            ImageDecryptSpec::Aes128Cbc { inner_b64, .. } => assert!(inner_b64),
+            other => panic!("unexpected variant {other:?}"),
+        }
+        let plain = parse_image_decrypt(&aes_cfg(false)).expect("aes plain should parse");
+        match plain {
+            ImageDecryptSpec::Aes128Cbc { inner_b64, .. } => assert!(!inner_b64),
+            other => panic!("unexpected variant {other:?}"),
+        }
+    }
+
+    #[test]
+    fn non_aes_rejects_inner_b64_flag() {
+        let xor = ImageDecryptConfig {
+            algorithm: "xor".into(),
+            key: Some("k".into()),
+            iv: None,
+            key_encoding: None,
+            offset: None,
+            limit: None,
+            strip_bytes: None,
+            max_scan_bytes: None,
+            inner_base64: true,
+        };
+        assert!(parse_image_decrypt(&xor).is_err());
     }
 }

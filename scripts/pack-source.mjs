@@ -56,6 +56,7 @@ function canonicalPayload(pkg) {
     if (d.limit !== undefined && d.limit !== null) opts.push(`limit=${d.limit}`);
     if (d.stripBytes !== undefined && d.stripBytes !== null) opts.push(`strip=${d.stripBytes}`);
     if (d.maxScanBytes !== undefined && d.maxScanBytes !== null) opts.push(`scan=${d.maxScanBytes}`);
+    if (d.innerBase64) opts.push("innerB64=1");
     if (opts.length) lines.push(`imgdec_opts=${opts.join(",")}`);
   }
   if (u) {

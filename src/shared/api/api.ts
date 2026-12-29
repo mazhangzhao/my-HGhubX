@@ -1491,7 +1491,11 @@ export const fmt = (n: number | undefined) => {
 
 export const fmtTime = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0;
-  const m = Math.floor(s / 60);
-  const ss = Math.floor(s % 60);
-  return `${m}:${ss.toString().padStart(2, "0")}`;
+  const total = Math.floor(s);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const ss = total % 60;
+  const mm = m.toString().padStart(2, "0");
+  const ss2 = ss.toString().padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss2}` : `${m}:${ss2}`;
 };

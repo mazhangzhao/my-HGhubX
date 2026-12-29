@@ -193,8 +193,18 @@ function tryAesDecryptImage(rawBuf, algorithm, keyBuf, ivBuf) {
     const decipher = crypto.createDecipheriv(algorithm, keyBuf, isEcb ? null : ivBuf);
     decipher.setAutoPadding(false);
     const plain = stripPkcs7Lenient(Buffer.concat([decipher.update(rawBuf), decipher.final()]));
-    const kind = detectPlainImageKind(plain);
-    return kind ? { kind, bytes: plain.length } : null;
+    let kind = detectPlainImageKind(plain);
+    let innerB64 = false;
+    let bytes = plain.length;
+    if (!kind) {
+      // 双层封面：AES 解密后明文本身是一层 base64，再解 base64 才是图片字节。
+      const inner = Buffer.from(plain.toString("utf8").trim(), "base64");
+      if (inner.length > 0) {
+        const innerKind = detectPlainImageKind(inner);
+        if (innerKind) { kind = innerKind; innerB64 = true; bytes = inner.length; }
+      }
+    }
+    return kind ? { kind, bytes, innerB64 } : null;
   } catch {
     return null;
   }
@@ -644,6 +654,7 @@ async function probeCover(coverUrl, referers, mediaOrigins, cryptoMaterials) {
               key: useUtf8 ? k.utf8 : k.hex,
               iv: useUtf8 ? iv.utf8 : iv.hex,
               ...(useUtf8 ? {} : { keyEncoding: "hex" }),
+              innerB64: hit.innerB64,
               decryptedKind: hit.kind,
               decryptedBytes: hit.bytes,
               source: `${k.name}/${iv.name}`,
@@ -660,6 +671,7 @@ async function probeCover(coverUrl, referers, mediaOrigins, cryptoMaterials) {
             algorithm: algEcb,
             key: useUtf8 ? k.utf8 : k.hex,
             ...(useUtf8 ? {} : { keyEncoding: "hex" }),
+            innerB64: hit.innerB64,
             decryptedKind: hit.kind,
             decryptedBytes: hit.bytes,
             source: k.name,
@@ -977,6 +989,7 @@ function renderReport(r) {
           key: dec.key,
           ...(dec.iv ? { iv: dec.iv } : {}),
           ...(dec.keyEncoding ? { keyEncoding: dec.keyEncoding } : {}),
+          ...(dec.innerB64 ? { innerBase64: true } : {}),
         }
     : null;
   const recBlock = {

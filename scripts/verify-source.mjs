@@ -1818,12 +1818,20 @@ function verifyCoverBytesWithSpec(rawBuf, spec) {
       const dec = crypto.createDecipheriv(alg, key, iv);
       dec.setAutoPadding(false);
       const plain = stripPkcs7Lenient(Buffer.concat([dec.update(rawBuf), dec.final()]));
-      const k = detectPlainImageKind(plain);
-      if (k) return { ok: true, kind: k, mode: alg, outBytes: plain.length };
+      let imageBytes = plain;
+      if (spec.innerBase64) {
+        const inner = Buffer.from(plain.toString("utf8").trim(), "base64");
+        if (inner.length === 0) {
+          return { ok: false, reason: `${alg} 解密后的内层 base64 解码为空`, fix: "核对 innerBase64 是否与站点双层加密结构一致" };
+        }
+        imageBytes = inner;
+      }
+      const k = detectPlainImageKind(imageBytes);
+      if (k) return { ok: true, kind: k, mode: alg, outBytes: imageBytes.length };
       return {
         ok: false,
-        reason: `${alg} 解密后首 8 字节为 ${plain.subarray(0, 8).toString("hex")}，不是有效的 JPEG/PNG/WebP/GIF/AVIF 图片`,
-        fix: "核对 manifest.media.imageDecrypt 的 algorithm、key、iv 与 keyEncoding 是否与 probe-site.mjs 实测一致",
+        reason: `${alg} 解密后首 8 字节为 ${imageBytes.subarray(0, 8).toString("hex")}，不是有效的 JPEG/PNG/WebP/GIF/AVIF 图片`,
+        fix: "核对 manifest.media.imageDecrypt 的 algorithm、key、iv、innerBase64 与 keyEncoding 是否与 probe-site.mjs 实测一致",
       };
     } catch (e) {
       return { ok: false, reason: `${alg} 解密异常：${e.message}`, fix: "检查 key/iv 长度及编码（AES-128 需 16B，AES-256 需 32B）" };

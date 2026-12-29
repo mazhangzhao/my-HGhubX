@@ -152,20 +152,30 @@ node scripts/probe-site.mjs "https://example.com" --detail "https://example.com/
 
 ### 4.4 `catalog` 目录配置
 
+`catalog` 下分两层配置：**顶层字段**（`shortcuts` / `channels` / `sorts`）与**频道条目字段**（`channels[]` 内每一项）。
+
+顶层字段：
 - `shortcuts`：顶部快捷入口，最多 8 项，`{ id, label, icon?, sorts? }`。
-- `channels`：频道（二级分类），最多 24 项，`{ id, label, icon?, kind?, coverAspect?, sorts?, preview? }`；`kind` 缺省视频频道，`"post"` 为图文频道。`coverAspect` 取值同 `media.coverAspect`（`"portrait"` / `"landscape"` / `"square"` / `"auto"`），用于**按频道单独覆盖封面框比例**；省略或 `"auto"` 时回退源级 `media.coverAspect`，再缺省为 `"portrait"`。仅主频道分类生效，标签/专题/作者页不按频道覆盖。
-- `sorts`（频道内排序）：最多 16 项，可为字符串 key 或 `{ key, name, default? }`，每组至多一个 `default: true`。
-- 顶层 `sorts`：列表排序菜单（频道/标签/作者/专题共用），最多 16 项；选中后通过 `order`（频道页）或 `sort`（标签/作者/专题）传入。
-- `icon` 内置 8 个：`clock`、`star`、`spark`、`award`、`flame`、`film`、`layers`、`trophy`，其余回退 `film`。
+- `channels`：频道（二级分类），最多 24 项；每项可用字段见下方「频道条目字段」。
+- `sorts`：列表排序菜单（频道/标签/作者/专题共用），最多 16 项；选中后通过 `order`（频道页）或 `sort`（标签/作者/专题）传入。
+
+频道条目字段（`channels[]` 内每项）：
+- `id` / `label`：频道稳定标识与显示名；`icon` 为内置图标名（见本节末尾）。
+- `kind`：缺省视频频道，`"post"` 为图文频道。
+- `sorts`：频道内排序，最多 16 项，可为字符串 key 或 `{ key, name, default? }`，每组至多一个 `default: true`。
+- `preview`：频道预览入口配置（`{ limit?, cate?, moreLabel?, moreCate?, moreName?, moreKind? }`），可选。
+- `coverAspect`：取值同 `media.coverAspect`（`"portrait"` / `"landscape"` / `"square"` / `"auto"`），**频道级**封面框比例。层级回退顺序：频道级 `channels[].coverAspect` → 源级 `media.coverAspect`（见 4.5）→ 缺省 `"portrait"`；省略或 `"auto"` 即沿用上一级。仅主频道分类生效，标签/专题/作者页不按频道覆盖。
+
+`icon` 内置 8 个：`clock`、`star`、`spark`、`award`、`flame`、`film`、`layers`、`trophy`，其余回退 `film`。
 
 ### 4.5 `media` 媒体与封面配置
 
 | 字段 | 说明 |
 | --- | --- |
-| `coverAspect` | 封面比例提示：`"auto"`（默认）/`"portrait"`(3:4) /`"landscape"`(16:9) /`"square"`(1:1)。竖版短剧填 `"portrait"`，横版填 `"landscape"`。这是**源级**默认值；某频道比例不同时，在该频道的 `coverAspect` 单独覆盖（见 4.4） |
+| `coverAspect` | **源级**封面比例默认值：`"auto"`（默认）/`"portrait"`(3:4) /`"landscape"`(16:9) /`"square"`(1:1)。竖版短剧填 `"portrait"`，横版填 `"landscape"`。覆盖层级：频道条目 `channels[].coverAspect` > 本字段（源级）> 缺省 `"portrait"`；本字段只在频道未单独声明时生效（见 4.4） |
 | `imageHosts` | 允许附 `imageHeaders` 的图片 origin/通配符，最多 64 项；省略时限定 `origins` + `mediaOrigins` |
 | `imageHeaders` | 封面防盗链头白名单，仅允许 `Referer`、`User-Agent`；Cookie/Authorization/Host 等会被拒绝 |
-| `imageDecrypt` | 封面解密配置：`aes-128-cbc`/`aes-128-ecb`/`aes-256-cbc`/`aes-256-ecb`/`xor`/`prefix-strip`/`magic-scan` |
+| `imageDecrypt` | 封面解密配置：`aes-128-cbc`/`aes-128-ecb`/`aes-256-cbc`/`aes-256-ecb`/`xor`/`prefix-strip`/`magic-scan`。双层封面（AES 解密后明文本身是一层 base64，再解码才是图片字节）在 AES 算法上加 `"innerBase64": true`；该标记仅 AES 可用，XOR/前缀/扫描算法不支持 |
 | `hlsUnwrap` | HLS 封装解包：`png-chunk` / `prefix-strip` / `ts-sync` |
 
 ### 4.6 最小 manifest 示例（REST JSON 视频源）
@@ -578,6 +588,8 @@ node scripts/probe-site.mjs "https://example.com" --detail "https://example.com/
   "hlsUnwrap": { "kind": "png-chunk", "chunk": "hlSd", "encoding": "flag-zlib" }
 }
 ```
+
+若封面是双层加密（外层 AES 解密后，明文本身是一层 base64，再解 base64 才得到 JPEG/WebP 字节），在 AES `imageDecrypt` 上加 `"innerBase64": true`；该标记只对 AES 算法生效，`xor`/`prefix-strip`/`magic-scan` 不支持。
 
 每集密钥不同或需在脚本内解出清单文本时，在 `playback()` 返回值里用内联 `playlist` + `decrypt`：
 

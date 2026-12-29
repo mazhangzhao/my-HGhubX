@@ -442,22 +442,31 @@ function validateImageDecrypt(value) {
       if (!absent(decrypt[name])) fail(`${path}.${name}`, `算法 ${alg} 不支持该字段`);
     }
   };
+  const validateInnerB64 = () => {
+    if (!absent(decrypt.innerBase64) && typeof decrypt.innerBase64 !== "boolean") {
+      fail(`${path}.innerBase64`, "必须是布尔值");
+    }
+  };
   if (alg === "aes-128-cbc") {
     forbid(["offset", "limit", "stripBytes", "maxScanBytes"]);
+    validateInnerB64();
     fixedImageMaterial(decrypt.key, 16, encoding, `${path}.key`);
     fixedImageMaterial(decrypt.iv, 16, encoding, `${path}.iv`);
   } else if (alg === "aes-128-ecb") {
     forbid(["iv", "offset", "limit", "stripBytes", "maxScanBytes"]);
+    validateInnerB64();
     fixedImageMaterial(decrypt.key, 16, encoding, `${path}.key`);
   } else if (alg === "aes-256-cbc") {
     forbid(["offset", "limit", "stripBytes", "maxScanBytes"]);
+    validateInnerB64();
     fixedImageMaterial(decrypt.key, 32, encoding, `${path}.key`);
     fixedImageMaterial(decrypt.iv, 16, encoding, `${path}.iv`);
   } else if (alg === "aes-256-ecb") {
     forbid(["iv", "offset", "limit", "stripBytes", "maxScanBytes"]);
+    validateInnerB64();
     fixedImageMaterial(decrypt.key, 32, encoding, `${path}.key`);
   } else if (alg === "xor") {
-    forbid(["iv", "stripBytes", "maxScanBytes"]);
+    forbid(["iv", "stripBytes", "maxScanBytes", "innerBase64"]);
     xorKeyMaterial(decrypt.key, encoding, `${path}.key`);
     if (!absent(decrypt.offset) && (!Number.isInteger(decrypt.offset) || decrypt.offset < 0 || decrypt.offset > 65536)) {
       fail(`${path}.offset`, "必须是 0 至 65536 之间的整数");
@@ -466,7 +475,7 @@ function validateImageDecrypt(value) {
       fail(`${path}.limit`, "必须是 1 至 16777216 之间的整数");
     }
   } else if (alg === "prefix-strip") {
-    forbid(["key", "iv", "keyEncoding", "offset", "limit"]);
+    forbid(["key", "iv", "keyEncoding", "offset", "limit", "innerBase64"]);
     if (!absent(decrypt.stripBytes)) {
       forbid(["maxScanBytes"]);
       if (!Number.isInteger(decrypt.stripBytes) || decrypt.stripBytes < 1 || decrypt.stripBytes > 65536) {
@@ -477,7 +486,7 @@ function validateImageDecrypt(value) {
       fail(`${path}.maxScanBytes`, "必须是 16 至 4096 之间的整数");
     }
   } else if (alg === "magic-scan") {
-    forbid(["key", "iv", "keyEncoding", "offset", "limit", "stripBytes"]);
+    forbid(["key", "iv", "keyEncoding", "offset", "limit", "stripBytes", "innerBase64"]);
     if (!absent(decrypt.maxScanBytes)
       && (!Number.isInteger(decrypt.maxScanBytes) || decrypt.maxScanBytes < 16 || decrypt.maxScanBytes > 4096)) {
       fail(`${path}.maxScanBytes`, "必须是 16 至 4096 之间的整数");
