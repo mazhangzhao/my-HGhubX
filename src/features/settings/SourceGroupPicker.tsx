@@ -44,8 +44,9 @@ type Props = {
   disabled?: boolean;
   inline?: boolean;
   allowCreate?: boolean;
+  className?: string;
 };
-export function SourceGroupPicker({ value, onChange, disabled, inline, allowCreate = true }: Props) {
+export function SourceGroupPicker({ value, onChange, disabled, inline, allowCreate = true, className = "" }: Props) {
   const { groups } = useSourceOrganization();
   const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState("");
@@ -58,7 +59,7 @@ export function SourceGroupPicker({ value, onChange, disabled, inline, allowCrea
   const Chevron = expanded ? IChevronUp : IChevronDown;
   const filter = groups.length > 8 ? search.trim().toLowerCase() : "";
   const options = groups.filter(g => g.name.toLowerCase().includes(filter));
-  return <div className="min-w-0 w-full text-[13px] text-on">
+  return <div className={`min-w-0 w-full text-[13px] text-on ${className}`.trim()}>
     {!inline && <Button type="button" className="flex min-h-11 w-full items-center gap-2 text-[13px]" disabled={disabled}
       aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded(!expanded)}>
       <span className="shrink-0 font-medium">{tr("settings.group")}</span>

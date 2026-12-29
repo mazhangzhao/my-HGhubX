@@ -2,6 +2,15 @@
   position: relative;
 }
 
+.src-panel-header.ios-dialog-header {
+  padding: 10px 16px;
+  gap: 10px;
+}
+
+.src-panel-header .ios-dialog-header-title {
+  font-size: 16px;
+}
+
 .src-card.ios-surface {
   display: flex;
   flex-direction: column;
@@ -41,10 +50,58 @@ html.theme-light:not(.theme-dynamic) .src-card.ios-surface.is-active {
 
 .src-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 12px;
+}
+
+.src-card-icon {
+  flex-shrink: 0;
+}
+
+.src-card-count {
+  font-size: 12px;
+  color: var(--p-mut);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.src-panel-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.src-panel-tool.ios-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--p-mut);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .src-panel-tool.ios-button:hover:not(:disabled) {
+    background: var(--p-s3);
+    color: var(--p-on);
+  }
+}
+
+.src-panel-menu {
+  top: calc(100% + 6px);
+  right: 4px;
+  left: auto;
+  opacity: 1;
+  min-width: 184px;
 }
 
 .src-card-id {
@@ -185,7 +242,8 @@ html.theme-light:not(.theme-dynamic) .src-badge-demo {
   }
 }
 
-.src-card-more.ios-button {
+.src-card-more.ios-button,
+.src-card-edit.ios-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -208,7 +266,8 @@ html.theme-light:not(.theme-dynamic) .src-badge-demo {
 }
 
 @media (hover: hover) {
-  .src-card-more.ios-button:hover:not(:disabled) {
+  .src-card-more.ios-button:hover:not(:disabled),
+  .src-card-edit.ios-button:hover:not(:disabled) {
     background: var(--p-s3);
     color: var(--p-on);
     border-color: color-mix(in srgb, var(--p-on) 22%, transparent);
@@ -460,7 +519,8 @@ html.theme-light:not(.theme-dynamic) .src-menu {
     padding: 0 18px;
   }
 
-  .src-card-more.ios-button {
+  .src-card-more.ios-button,
+  .src-card-edit.ios-button {
     width: 44px;
     height: 44px;
     min-width: 44px;
@@ -678,45 +738,49 @@ html.theme-dynamic .src-menu-item.is-danger.ios-button:focus-visible {
   padding: 2px 4px 0;
 }
 
-.src-import-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.src-import-header.is-mobile {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.src-import-actions {
+.src-import-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.src-import-actions.is-mobile {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.src-import-actions.is-mobile[data-count="3"] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.src-import-action-btn.ios-button {
+.src-import-input {
+  flex: 1 1 160px;
   min-width: 0;
-  min-inline-size: 0 !important;
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  line-height: 36px;
+}
+
+.src-import-input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.src-import-file.ios-button {
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  gap: 6px;
   white-space: nowrap;
 }
 
-.src-import-actions.is-mobile .src-import-action-btn.ios-button {
+.src-import-side {
+  display: flex;
+  margin-top: 8px;
+}
+
+.src-import-submit.ios-button {
+  flex: 1 1 auto;
   width: 100%;
-  padding-inline: 10px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
 }
 
 .src-installed-tools {
@@ -807,28 +871,6 @@ html.theme-dynamic .src-menu-item.is-danger.ios-button:focus-visible {
 }
 
 @media (pointer: coarse), (max-width: 520px) {
-  .src-import-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-
-  .src-import-actions {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .src-import-actions[data-count="3"] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .src-import-action-btn.ios-button {
-    width: 100%;
-    padding-inline: 10px;
-  }
-
   .src-installed-tools {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

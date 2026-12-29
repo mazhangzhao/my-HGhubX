@@ -2113,6 +2113,7 @@
     "source.offlineDemoSourceEnabled": "已启用离线示例源",
     "source.okMsItems": "测试通过 · {0}ms · {1} 条",
     "source.paste": "粘贴",
+    "source.pasteAndImport": "粘贴并导入",
     "source.pin": "置顶",
     "source.pinned": "已置顶",
     "source.previewActionImportEnable": "导入并启用",

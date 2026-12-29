@@ -3,18 +3,17 @@ import {
   api, hasBrowsableSourceOrigin, hostOf, isMobile,
   type InstalledSourceSummary, type SourceCookieOverviewItem, type SourceStateSnapshot, type SubscriptionPreview, type SubscriptionSiteInput,
 } from "../../shared/api/api";
-import { formatApiErrorReason, formatSourceImportError, formatUserError } from "../../shared/api/errorFormat";
+import { formatSourceImportError, formatUserError } from "../../shared/api/errorFormat";
 import { clearCredential } from "../../shared/model/accountData";
 import { useToast } from "../../shared/model/store";
 import { Button, Surface, TextArea } from "../../shared/ui/ios/controls";
 import { Loader } from "../../shared/ui/ios/effects";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
-import { SourceIconBadge } from "../../shared/ui/SourceIconBadge";
 import { ConfirmDialog, DialogHeader, Modal, Sheet, Toggle } from "../../shared/ui/ui";
 import { primeCachedSourceIcons } from "../../shared/model/sourceIcons";
-import { IBack, IBoltF, ICheck, IChevR, IClipboard, IClose, IFileText, IHistory, ILink, IMore, IPin, IPinF, IRefresh, IScan } from "../../shared/ui/icons";
-import { LanInterconnectIcon } from "./lan/lanIcons";
-import { formatI18nList, formatNamedError, N_, tr, useLocale } from "../../shared/i18n";
+import { SourceIconBadge } from "../../shared/ui/SourceIconBadge";
+import { IBack, IBoltF, ICheck, IChevR, IClose, IFileText, IHistory, ILink, ILayers, IList, IMore, IPin, IRefresh, IScan } from "../../shared/ui/icons";
+import { formatI18nList, formatNamedError, N_, tr } from "../../shared/i18n";
 import { copyText, pasteText } from "../../shared/lib/clipboard";
 import { registerOverlayBack } from "../../shared/lib/back";
 import { buildDemoOfflinePackageJson, isDemoOfflineSource } from "../../shared/lib/demoSource";
@@ -38,24 +37,19 @@ const LanInterconnect = lazy(() => import("./LanInterconnect"));
 const SiteCookieManagerModal = lazy(() => import("./SiteCookieManagerModal"));
 const SubscriptionPicker = lazy(() => import("./SubscriptionPicker"));
 const TvQrSyncModal = lazy(() => import("./TvQrSyncModal"));
-const DIRECT_PASTE_IMPORT_BYTES = 64 * 1024;
 const RENDER_BATCH_SIZE = 60;
 
 const SourceBatchRow = memo(function SourceBatchRow({
   src,
   displayName,
   checked,
-  pinned,
   disabled,
-  checkResult,
   onToggle,
 }: {
   src: InstalledSourceSummary;
   displayName: string;
   checked: boolean;
-  pinned: boolean;
   disabled: boolean;
-  checkResult?: { result: string } | null;
   onToggle: (id: string) => void;
 }) {
   return (
@@ -66,29 +60,9 @@ const SourceBatchRow = memo(function SourceBatchRow({
         onChange={() => onToggle(src.id)}
         tone="default"
       />
-      <SourceIconBadge source={src} displayName={displayName} active={src.active} size="sm" />
       <div className="flex-1 min-w-0">
         <div className="src-card-title-row">
           <span className="src-card-name" title={displayName !== src.name ? src.name : undefined}>{displayName}</span>
-          <span className="src-badge src-badge-ver">v{src.version}</span>
-          {src.active && (
-            <span className="src-badge src-badge-active">
-              <ICheck size={11} strokeWidth={2.4} /> {tr("common.active")}
-            </span>
-          )}
-          {pinned && (
-            <span className="src-badge src-badge-pin">
-              <IPinF size={10} /> {tr("source.pinned")}
-            </span>
-          )}
-          {checkResult && (
-            <span className={`src-badge ${
-              checkResult.result === "passed" ? "bg-mint/15 text-mint" : "bg-danger/15 text-danger"
-            }`}>
-              {checkResult.result === "passed" ? tr("settings.checkPassed")
-                : checkResult.result === "unreachable" ? tr("settings.couldNotConnectThisTime") : tr("settings.checkDidNotPass")}
-            </span>
-          )}
         </div>
       </div>
     </label>
@@ -169,18 +143,6 @@ export default function SourceManager({
   autoLineOn?: boolean;
   onToggleAutoLine?: (on: boolean) => void;
 }) {
-  const locale = useLocale();
-  const checkedAtFormatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-    [locale],
-  );
   const toast = useToast();
   const [state, setState] = useState<SourceStateSnapshot | null>(null);
   const [draft, setDraft] = useState("");
@@ -223,6 +185,9 @@ export default function SourceManager({
   const [removeError, setRemoveError] = useState("");
   const [openMenu, setOpenMenu] = useState<OpenSourceMenu | null>(null);
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
+  const [panelMenuOpen, setPanelMenuOpen] = useState(false);
+  const panelMenuTrigger = useRef<HTMLButtonElement | null>(null);
+  const panelMenuRef = useRef<HTMLDivElement | null>(null);
   const panelRootRef = useRef<HTMLDivElement>(null);
   const scrollBodyRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -248,6 +213,8 @@ export default function SourceManager({
     setOpenMenu(null);
     setMenuPos(null);
   }, []);
+
+  const closePanelMenu = useCallback(() => setPanelMenuOpen(false), []);
 
   const load = async (showError = true): Promise<SourceStateSnapshot | null> => {
     try {
@@ -293,6 +260,7 @@ export default function SourceManager({
       setRemoveError("");
       setOpenMenu(null);
       setMenuPos(null);
+      setPanelMenuOpen(false);
     }
   }, [open, loadCookieOverview]);
 
@@ -507,19 +475,24 @@ export default function SourceManager({
     }
   };
 
-  const pasteClipboard = async () => {
-    try {
-      const text = (await pasteText()).trim();
-      if (!text) {
-        toast(tr("source.clipboardIsEmpty"), "info");
-      } else if (text.length > DIRECT_PASTE_IMPORT_BYTES) {
-        void doImport(text);
-      } else {
-        setDraft(text);
-      }
-    } catch {
-      toast(tr("source.failedToReadClipboardPleasePaste"), "info");
+  const pasteAndImport = async () => {
+    if (busy || sourceActionsBusy) return;
+    const typed = draft.trim();
+    if (typed) {
+      void doImport(typed, true);
+      return;
     }
+    let text = "";
+    try {
+      text = (await pasteText()).trim();
+    } catch {
+      text = "";
+    }
+    if (!text) {
+      toast(tr("source.clipboardIsEmpty"), "info");
+      return;
+    }
+    void doImport(text, true);
   };
 
   const onFilePick = async (file: File | undefined) => {
@@ -554,6 +527,20 @@ export default function SourceManager({
       toast(id ? tr("settings.enabled", name || id) : tr("source.disabled"), "ok");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setActionId("");
+    }
+  };
+
+  const testSource = async (s: InstalledSourceSummary) => {
+    setActionId(`test:${s.id}`);
+    setError("");
+    try {
+      const res = await api.sourceTest(s.id);
+      if (res.ok) toast(tr("source.okMsItems", res.ms, res.itemCount), "ok");
+      else toast(res.error || tr("settings.checkDidNotPass"), "info");
+    } catch (e) {
+      toast(formatSourceImportError(e).message, "info");
     } finally {
       setActionId("");
     }
@@ -870,6 +857,28 @@ export default function SourceManager({
     };
   }, [openMenu, activeMenuSource, closeMenu]);
 
+  useEffect(() => {
+    if (!panelMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (panelMenuRef.current?.contains(target) || panelMenuTrigger.current?.contains(target)) return;
+      closePanelMenu();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.isComposing) {
+        event.stopPropagation();
+        closePanelMenu();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [panelMenuOpen, closePanelMenu]);
+
   const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
@@ -911,6 +920,21 @@ export default function SourceManager({
   const closePanel = !isMobile && openMenu && activeMenuSource ? () => closeMenu(true) : closeHeaderPanel;
   const menuItems = openMenu && activeMenuSource && activeMenuEntry ? (
     <>
+      <Button
+        role="menuitem"
+        disabled={sourceActionsBusy}
+        className="src-menu-item"
+        onClick={() => {
+          const t = activeMenuSource;
+          closeMenu(true);
+          void activate(t.active ? null : t.id, t.active ? undefined : sourceDisplayName(t, organization));
+        }}
+      >
+        <span className="src-menu-icon" aria-hidden="true">
+          {activeMenuSource.active ? <IClose size={15} strokeWidth={1.85} /> : <ICheck size={15} strokeWidth={1.85} />}
+        </span>
+        <span className="src-menu-label">{activeMenuSource.active ? tr("common.disable") : tr("common.enable")}</span>
+      </Button>
       <Button
         role="menuitem"
         className="src-menu-item"
@@ -960,6 +984,19 @@ export default function SourceManager({
       >
         <span className="src-menu-icon" aria-hidden="true"><IEdit size={15} /></span>
         <span className="src-menu-label">{tr("source.editNoteAndGroup")}</span>
+      </Button>
+      <Button
+        role="menuitem"
+        disabled={sourceActionsBusy}
+        className="src-menu-item"
+        onClick={() => {
+          const t = activeMenuSource;
+          closeMenu(true);
+          void testSource(t);
+        }}
+      >
+        <span className="src-menu-icon" aria-hidden="true"><IScan size={15} /></span>
+        <span className="src-menu-label">{tr("source.test")}</span>
       </Button>
       <Button
         role="menuitem"
@@ -1065,6 +1102,7 @@ export default function SourceManager({
             )}
             title={panelTitle}
             onClose={onClose}
+            className="src-panel-header"
           />
         </div>
       ) : organizationView ? (
@@ -1146,102 +1184,86 @@ export default function SourceManager({
             </>
           ) : (
             <>
-              <div className={`src-import-header ${isMobile ? "is-mobile" : ""}`}>
-                <span className="text-[13px] font-semibold text-on">{tr("common.importSource")}</span>
-                <div className={`src-import-actions ${isMobile ? "is-mobile" : ""}`} data-count={isMobile ? 4 : 3}>
-                  <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => { setLanTarget(null); setLanOpen(true); }} className={`${SOURCE_ACTION} src-import-action-btn inline-flex items-center justify-center gap-1.5`}>
-                    <LanInterconnectIcon size={14} />
-                    <span>{tr("lan.quickTransfer")}</span>
-                  </Button>
-                  {isMobile && (
-                    <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => setScanOpen(true)} className={`${SOURCE_ACTION} src-import-action-btn inline-flex items-center justify-center gap-1.5`}>
-                      <IScan size={14} />
-                      <span>{tr("source.scan")}</span>
-                    </Button>
-                  )}
-                  <Button variant="secondary" onClick={pasteClipboard} className={`${SOURCE_ACTION} src-import-action-btn inline-flex items-center justify-center gap-1.5`}>
-                    <IClipboard size={14} />
-                    <span>{tr("source.paste")}</span>
-                  </Button>
-                  <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => fileRef.current?.click()} className={`${SOURCE_ACTION} src-import-action-btn inline-flex items-center justify-center gap-1.5`}>
-                    <IFileText size={14} />
-                    <span>{tr("source.file")}</span>
-                  </Button>
-                  <input ref={fileRef} type="file" accept=".json,.hgsrc,.txt" className="hidden" onChange={(e) => void onFilePick(e.target.files?.[0])} />
-                </div>
+              <div className="src-import-row">
+                <TextArea
+                  aria-label={tr("common.importSource")}
+                  placeholder={tr("source.importPlaceholder")}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={1}
+                  className={`src-import-input w-full rounded-(--r-sm) bg-s3 ${isMobile ? "text-[16px]" : "text-[12px]"} text-on font-mono resize-none`}
+                />
+                <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => fileRef.current?.click()} className="src-import-file">
+                  <IFileText size={18} />
+                  <span>{tr("source.file")}</span>
+                </Button>
+                <input ref={fileRef} type="file" accept=".json,.hgsrc,.txt" className="hidden" onChange={(e) => void onFilePick(e.target.files?.[0])} />
               </div>
-              <SourceGroupPicker value={importSelection} onChange={setImportGroups} disabled={busy || sourceActionsBusy} />
-              <TextArea
-                aria-label={tr("common.importSource")}
-                placeholder={tr("source.importPlaceholder")}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                className={`w-full h-20 p-2.5 rounded-(--r-sm) bg-s3 ${isMobile ? "text-[16px]" : "text-[12px]"} text-on font-mono resize-none`}
-              />
+              <div className="src-import-side">
+                <Button variant="primary" disabled={busy || sourceActionsBusy} onClick={() => void pasteAndImport()} className="src-import-submit">
+                  {busy ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <SourceTransferSpinner size="sm" tone="on-primary" />
+                      <span>{tr("common.importing")}</span>
+                    </span>
+                  ) : tr("source.pasteAndImport")}
+                </Button>
+              </div>
               {error && <p role="alert" className="text-[12px] text-danger break-words">{error}</p>}
               <LiveSourceTransferProgress kind="import" active={busy} />
-              <Button variant="primary" disabled={busy || sourceActionsBusy || !draft.trim()} onClick={() => void doImport()} className={`${embedded ? `w-auto min-w-[148px] ${isMobile ? "min-h-11" : "min-h-9"}` : `w-full ${isMobile ? "min-h-11" : "min-h-10"}`} px-5 text-[13px] font-semibold`}>
-                {busy ? (
-                  <span className="inline-flex items-center justify-center gap-2">
-                    <SourceTransferSpinner size="sm" tone="on-primary" />
-                    <span>{tr("common.importing")}</span>
-                  </span>
-                ) : tr("common.import")}
-              </Button>
             </>
           )}
         </div>
 
         <div className="space-y-2.5">
-          <div className="px-1 flex items-center justify-between gap-2">
+          <div className="px-1 relative flex items-center justify-between gap-2">
             <div className="text-[12px] font-semibold text-dim">
               {tr("i18n.installed")}{installed.length > 0 ? ` (${installed.length})` : ""}
             </div>
-            {installed.length >= 2 && (
-              <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => (managing ? exitManaging() : setManaging(true))}
-                className={SOURCE_ACTION}>
-                {managing ? tr("common.done") : tr("common.batchManage")}
-              </Button>
+            <div className="src-panel-tools">
+              {installed.length >= 2 && (
+                <Button variant="ghost" className="src-panel-tool" disabled={sourceActionsBusy}
+                  aria-label={managing ? tr("common.done") : tr("common.batchManage")}
+                  title={managing ? tr("common.done") : tr("common.batchManage")}
+                  onClick={() => (managing ? exitManaging() : setManaging(true))}>
+                  {managing ? <IClose size={16} /> : <IList size={16} />}
+                </Button>
+              )}
+              {installed.length > 0 && (checks.batch?.phase === "running" || checks.batch?.phase === "stopping"
+                ? <Button variant="ghost" className="src-panel-tool" disabled={checks.batch.phase === "stopping"}
+                    aria-label={tr("source.stopChecks")} title={tr("source.stopChecks")} onClick={checks.stop}>
+                    <IClose size={16} />
+                  </Button>
+                : <Button variant="ghost" className="src-panel-tool" disabled={sourceActionsBusy || !!subscription}
+                    aria-label={tr("source.checkAllSources")} title={tr("source.checkAllSources")}
+                    onClick={() => void checks.start(installed, installed, true)}>
+                    <IScan size={16} />
+                  </Button>)}
+              {installed.length > 0 && (
+                <Button variant="ghost" className="src-panel-tool" aria-haspopup="menu" aria-expanded={panelMenuOpen}
+                  aria-label={tr("common.more")} title={tr("common.more")}
+                  ref={panelMenuTrigger}
+                  onClick={(event) => { panelMenuTrigger.current = event.currentTarget; setPanelMenuOpen((v) => !v); }}>
+                  <IMore size={16} />
+                </Button>
+              )}
+            </div>
+            {panelMenuOpen && (
+              <div ref={panelMenuRef} role="menu" aria-label={tr("common.more")} className="src-menu src-panel-menu">
+                <Button role="menuitem" className="src-menu-item"
+                  onClick={() => { closePanelMenu(); setCookieManagerOpen(true); }}>
+                  <span className="src-menu-icon" aria-hidden="true"><IShield size={15} /></span>
+                  <span className="src-menu-label">{tr("source.cookieManagerButton")}</span>
+                  {cookieBySource.size > 0 && <span className="src-menu-hint">{cookieBySource.size}</span>}
+                </Button>
+                <Button role="menuitem" className="src-menu-item"
+                  onClick={() => { closePanelMenu(); showOrganizationView({ kind: "groups" }, panelMenuTrigger.current); }}>
+                  <span className="src-menu-icon" aria-hidden="true"><ILayers size={15} /></span>
+                  <span className="src-menu-label">{tr("source.manageGroups")}</span>
+                </Button>
+              </div>
             )}
           </div>
-          {(() => {
-            const showCookieTool = installed.length > 0 && !managing;
-            const showGroupsTool = !managing && !showFilterSelect;
-            const showCheckTool = installed.length > 0 && !managing;
-            const utilityCount = (showCookieTool ? 1 : 0) + (showGroupsTool ? 1 : 0) + (showCheckTool ? 1 : 0);
-            if (utilityCount === 0) return null;
-            return (
-              <div className={`src-installed-tools ${isMobile ? "is-mobile" : ""}`} data-count={utilityCount}>
-                {showCookieTool && (
-                  <Button
-                    variant="secondary"
-                    disabled={sourceActionsBusy}
-                    className={`${SOURCE_ACTION} src-installed-tool-btn inline-flex items-center justify-center gap-1.5`}
-                    onClick={() => setCookieManagerOpen(true)}
-                  >
-                    <IShield size={14} />
-                    <span>{tr("source.cookieManagerButton")}</span>
-                    {cookieBySource.size > 0 && (
-                      <span className="tabular-nums opacity-75">({cookieBySource.size})</span>
-                    )}
-                  </Button>
-                )}
-                {showGroupsTool && (
-                  <Button variant="secondary" className={`${SOURCE_ACTION} src-installed-tool-btn inline-flex items-center justify-center`} onClick={event => showOrganizationView({ kind: "groups" }, event.currentTarget)}>
-                    {tr("source.manageGroups")}
-                  </Button>
-                )}
-                {showCheckTool && (checks.batch?.phase === "running" || checks.batch?.phase === "stopping"
-                  ? <Button variant="secondary" className={`${SOURCE_ACTION} src-installed-tool-btn inline-flex items-center justify-center`} disabled={checks.batch.phase === "stopping"} onClick={checks.stop}>
-                      {tr("source.stopChecks")}
-                    </Button>
-                  : <Button variant="secondary" className={`${SOURCE_ACTION} src-installed-tool-btn inline-flex items-center justify-center`} disabled={sourceActionsBusy || !!subscription}
-                      onClick={() => void checks.start(installed, installed, true)}>
-                      {tr("source.checkAllSources")}
-                    </Button>)}
-              </div>
-            );
-          })()}
           {checks.batch && <p role="status" className="px-1 text-[13px] text-mut">
             {(checks.batch.phase === "stopped" || checks.batch.phase === "stopping") &&
               <span>{checks.batch.phase === "stopped" ? tr("source.checksStopped") : tr("source.stoppingChecks")}{" · "}</span>}
@@ -1293,9 +1315,6 @@ export default function SourceManager({
                     ],
                   }] : []),
                 ]} />
-              {!managing && <Button variant="secondary" className={isMobile ? "min-h-12 text-[13px] font-medium" : "min-h-[38px] text-[13px] font-medium"} onClick={event => showOrganizationView({ kind: "groups" }, event.currentTarget)}>
-                {tr("source.manageGroups")}
-              </Button>}
             </div>
           )}
           {activeFilter === "multi" && <SourceGroupPicker inline allowCreate={false} value={{ ids: validFilterIds, name: "" }}
@@ -1449,11 +1468,11 @@ export default function SourceManager({
               {tr("settings.noMatchingSourcesFound")}
             </Surface>
           ) : renderedSources.map((src) => {
-            const result = checks.resultFor(src);
             const checked = selectedIds.has(src.id);
             const entry = organizationEntry(organization, src.id);
             const displayName = sourceDisplayName(src, organization);
             const groupNames = organization.groups.filter(group => groupIdsOf(entry).includes(group.id));
+            const channelCount = src.catalog?.channels?.length ?? 0;
             const menuOpen = activeMenuSource?.id === src.id;
             const cardBusy = actionId === `upd:${src.id}` || actionId === `rb:${src.id}` || actionId === `share:${src.id}` || actionId === `rm:${src.id}`;
             if (managing) {
@@ -1463,9 +1482,7 @@ export default function SourceManager({
                   src={src}
                   displayName={displayName}
                   checked={checked}
-                  pinned={entry.pinned}
                   disabled={sourceActionsBusy}
-                  checkResult={result}
                   onToggle={toggleSelect}
                 />
               );
@@ -1476,21 +1493,11 @@ export default function SourceManager({
                 className={`src-card ${src.active ? "is-active" : ""} ${menuOpen ? "is-menu-open" : ""}`}
               >
                 <div className="src-card-head">
-                  <SourceIconBadge source={src} displayName={displayName} active={src.active} size="md" />
+                  <SourceIconBadge source={src} displayName={displayName} active={src.active} className="src-card-icon" />
                   <div className="src-card-id">
                     <div className="src-card-title-row">
                       <span className="src-card-name" title={entry.alias ? src.name : undefined}>{displayName}</span>
-                      <span className="src-badge src-badge-ver">v{src.version}</span>
-                      {src.active && (
-                        <span className="src-badge src-badge-active">
-                          <ICheck size={11} strokeWidth={2.4} /> {tr("common.active")}
-                        </span>
-                      )}
-                      {entry.pinned && (
-                        <span className="src-badge src-badge-pin">
-                          <IPinF size={10} /> {tr("source.pinned")}
-                        </span>
-                      )}
+                      {channelCount > 0 && <span className="src-card-count">({channelCount})</span>}
                       {entry.archived && (
                         <span className="src-badge bg-s3 text-mut">{tr("source.archived")}</span>
                       )}
@@ -1520,33 +1527,6 @@ export default function SourceManager({
                   </div>
 
                   <div className="src-card-actions">
-                    {src.active ? (
-                      <Button
-                        variant="secondary"
-                        disabled={sourceActionsBusy}
-                        onClick={() => void activate(null)}
-                        className="src-card-btn is-deactivate"
-                      >
-                        {tr("common.disable")}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        disabled={sourceActionsBusy}
-                        onClick={() => void activate(src.id, displayName)}
-                        className="src-card-btn"
-                      >
-                        {tr("common.enable")}
-                      </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      disabled={sourceActionsBusy || !!subscription}
-                      onClick={() => void checks.start([src], installed, false)}
-                      className="src-card-btn"
-                    >
-                      {tr("source.test")}
-                    </Button>
                     <Button
                       variant="ghost"
                       aria-label={tr("source.moreActions")}
@@ -1577,28 +1557,6 @@ export default function SourceManager({
                 <LiveSourceTransferProgress kind="export" active={actionId === `share:${src.id}`} />
 
                 {entry.note && <p className="src-card-note">{entry.note}</p>}
-
-                {checks.checkingIds.has(src.id) ? (
-                  <div className="src-card-checking" role="status">{tr("network.testing")}</div>
-                ) : result && (
-                  <div className="src-card-result" role="status">
-                    <div className="src-card-result-row">
-                      <span className={result.result === "passed" ? "text-mint font-medium" : "text-danger font-medium"}>
-                        {result.result === "passed" ? tr("source.okMsItems", result.ms, result.itemCount)
-                          : result.result === "unreachable" ? tr("settings.couldNotConnectThisTime") : tr("settings.checkDidNotPass")}
-                      </span>
-                      <time className="src-card-result-time" dateTime={new Date(result.checkedAt).toISOString()}>
-                        {checkedAtFormatter.format(result.checkedAt)}
-                      </time>
-                    </div>
-                    {(() => {
-                      const reasonText = result.result !== "passed"
-                        ? ((result.reasonCode ? formatApiErrorReason(result.reasonCode) : null) ?? result.reason)
-                        : undefined;
-                      return reasonText ? <div className="src-card-result-reason">{reasonText}</div> : null;
-                    })()}
-                  </div>
-                )}
 
                 {src.active && src.capabilities?.lines && onOpenLines && (
                   <div className="src-card-lines">

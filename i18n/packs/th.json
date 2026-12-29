@@ -1782,6 +1782,7 @@
     "source.offlineDemoSourceEnabled": "เปิดใช้แหล่งวิดีโอตัวอย่างแบบออฟไลน์แล้ว",
     "source.okMsItems": "ทดสอบผ่าน · {0} มิลลิวินาที · {1} รายการ",
     "source.paste": "วาง",
+    "source.pasteAndImport": "วางและนำเข้า",
     "source.pin": "ปักหมุด",
     "source.pinned": "ปักหมุดแล้ว",
     "source.probeStreamCrossOrigin": "สตรีมเปลี่ยนเส้นทางข้ามต้นทาง",

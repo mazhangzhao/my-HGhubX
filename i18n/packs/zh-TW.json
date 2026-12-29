@@ -2096,6 +2096,7 @@
     "source.offlineDemoSourceEnabled": "已啟用離線範例來源",
     "source.okMsItems": "測試通過 · {0}ms · {1} 筆",
     "source.paste": "貼上",
+    "source.pasteAndImport": "貼上並匯入",
     "source.pin": "置頂",
     "source.pinned": "已置頂",
     "source.previewActionImportEnable": "匯入並啟用",

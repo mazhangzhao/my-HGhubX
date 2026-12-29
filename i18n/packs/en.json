@@ -2113,6 +2113,7 @@
     "source.offlineDemoSourceEnabled": "Offline demo source enabled",
     "source.okMsItems": "OK · {0}ms · {1} items",
     "source.paste": "Paste",
+    "source.pasteAndImport": "Paste & Import",
     "source.pin": "Pin",
     "source.pinned": "Pinned",
     "source.previewActionImportEnable": "Import & Enable",
