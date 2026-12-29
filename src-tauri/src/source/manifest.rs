@@ -1734,13 +1734,6 @@ pub fn validate_package(pkg: &SourcePackage) -> Result<(), String> {
                 ));
             }
         }
-        if cat.channels.len() > 24 {
-            return Err(crate::i18n_err::fmt2(
-                "error.sourceFieldCountExceeded",
-                "catalog.channels",
-                24,
-            ));
-        }
         for ch in &cat.channels {
             let ch_id = ch.id.trim();
             let ch_label = ch.label.trim();

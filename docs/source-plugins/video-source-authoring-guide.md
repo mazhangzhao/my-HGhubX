@@ -156,7 +156,7 @@ node scripts/probe-site.mjs "https://example.com" --detail "https://example.com/
 
 顶层字段：
 - `shortcuts`：顶部快捷入口，最多 8 项，`{ id, label, icon?, sorts? }`。
-- `channels`：频道（二级分类），最多 24 项；每项可用字段见下方「频道条目字段」。
+- `channels`：频道（二级分类），不限数量；每项可用字段见下方「频道条目字段」。
 - `sorts`：列表排序菜单（频道/标签/作者/专题共用），最多 16 项；选中后通过 `order`（频道页）或 `sort`（标签/作者/专题）传入。
 
 频道条目字段（`channels[]` 内每项）：

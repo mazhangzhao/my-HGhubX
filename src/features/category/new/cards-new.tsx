@@ -183,7 +183,7 @@ function episodeStatusLabel(v: VideoCard): string {
   const total = episodeTotal(v);
   if (!("is_finished" in v)) return total > 0 ? tr("account.allEps", total) : "";
   if (total <= 0) return "";
-  if (v.is_finished) return tr("account.allEpsFinished", total);
+  if (v.is_finished) return total === 1 ? "" : tr("account.allEpsFinished", total);
   const ongoing = Number(v.episode_count) > 0 ? Number(v.episode_count) : total;
   return ongoing > 0 ? tr("account.updatedToEp", ongoing) : "";
 }
