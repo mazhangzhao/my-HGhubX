@@ -800,6 +800,7 @@ function StackPageContent({ page, onBack, wide, top, bottomInset, overlayOpen }:
     return (
       <Feed videoIds={page.videoIds} startIndex={page.index} title={page.title} kind={page.feedKind || "video"}
         startEp={page.startEp} startTime={page.startTime}
+        startCover={page.cover} startCoverFallbacks={page.coverFallbacks}
         mode="context" active={top && !overlayOpen} bottomInset={bottomInset} onBack={onBack} />
     );
   }

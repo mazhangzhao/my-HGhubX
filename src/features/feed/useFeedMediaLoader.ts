@@ -531,7 +531,7 @@ export function useFeedMediaLoader({
     nextFeedScopeKey: `${accountScope}:${lineEpoch}:${proxyRetry}:${permissionKey}:feed:${nextVideoId ?? 0}:${nextFeedEp}:${qualityScopeTag}`,
   });
   useNextVideoPrefetch({
-    active, mounted, curId, index, nextVideoId, kind, mode, allowed, playingKey, playKey,
+    active, mounted, curId, index, nextVideoId, kind, mode, allowed, playingKey, playKey, paused, err,
     nextFeedKey, hasNextFeedUrl: hasFreshNextFeedUrl, permissionKey, accountScope,
     lineEpoch, filtering, blockReason, onBlocked, requestDetail, requestPlay, hasHistoryFor,
     resolvePrefetchEp, idsRef, detailsRef, playGuard, putDetail: putBoundedDetail, markChecked, putPlayUrl: putPrefetchPlayUrl, putHevcUrl, hasPlayUrl,

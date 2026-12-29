@@ -88,6 +88,9 @@ export type FeedContext = {
   /** 从观看记录续播：起始集数与秒数 */
   startEp?: number;
   startTime?: number;
+  /** 进入时首片卡片封面，详情返回前作为占位 */
+  cover?: string;
+  coverFallbacks?: string[];
 };
 
 export type Page =
@@ -106,7 +109,7 @@ export type Page =
   | { kind: "user"; key: string; id: number; name?: string };
 
 export type PageInput =
-  | { kind: "feed"; videoIds: number[]; index: number; title: string; source?: string; feedKind?: "video" | "post"; startEp?: number; startTime?: number }
+  | { kind: "feed"; videoIds: number[]; index: number; title: string; source?: string; feedKind?: "video" | "post"; startEp?: number; startTime?: number; cover?: string; coverFallbacks?: string[] }
   | { kind: "channel"; cate: string; name: string }
   | { kind: "ranks" }
   | { kind: "settings"; section?: "content" }

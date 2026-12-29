@@ -42,11 +42,14 @@ type Props = {
   /** 从观看记录续播：起始集数与秒数 */
   startEp?: number;
   startTime?: number;
+  /** 进入时首片卡片封面，详情返回前作为占位 */
+  startCover?: string;
+  startCoverFallbacks?: string[];
 };
 
 export default function Feed({
   videoIds, startIndex = 0, title = "", mode, kind = "video", active, bottomInset,
-  onBack, onNearEnd, onBlocked, startEp, startTime,
+  onBack, onNearEnd, onBlocked, startEp, startTime, startCover, startCoverFallbacks,
 }: Props) {
   const { isLiked, isFav, setLiked, setCollected, setFollowing, toggleFollowLocal, actionPending, accountScope, accountGeneration, addHistory, user, history, follows } = useAccount();
   const { muted, setMuted, volume, setVolume } = usePlaybackAudio();
@@ -252,8 +255,8 @@ export default function Feed({
 
   useEffect(() => { videoRef.current?.trace("page.active", { active, view: mode, video_id: curId, episode: curEp }); }, [active, mode, curId, curEp]);
   const meta = buildFeedMeta(kind, detail, post, currentEpisode);
-
-  const posterUrl = cover(meta.cover, 900);
+  const initialPosterCover = curId === videoIds[startIndex] ? startCover : "";
+  const posterUrl = cover(meta.cover || initialPosterCover, 900);
   const articleHtml = kind === "post" && !post?.video_url ? (post?.content || "") : "";
 
   /* 沉浸全屏 + 横屏视频 → 舞台旋转 90°，看起来就是横屏 */
@@ -430,6 +433,8 @@ export default function Feed({
               return <section key={vid} data-feed-index={i} className={sectionClass} aria-hidden="true" />;
             }
             const itemTagKey = `${accountScope}:${lineEpoch}:${kind}:${vid}`;
+            const initialFallbackCover = vid === videoIds[startIndex] ? startCover : "";
+            const initialFallbackFallbacks = vid === videoIds[startIndex] ? startCoverFallbacks : undefined;
             if (filtering && !isActive && ((!checked[itemTagKey] && !(itemTagKey in tagsByKey)) || tagErrors[itemTagKey] || blockReason(itemTagKey in tagsByKey ? tagsByKey[itemTagKey] : (kind === "post" ? posts[vid]?.tags : details[vid]?.tags)))) {
               return <section key={vid} data-feed-index={i} className={sectionClass} aria-hidden="true" />;
             }
@@ -482,7 +487,7 @@ export default function Feed({
                     {!playUrl && (
                       <div className="absolute inset-0 pointer-events-none">
                         {(!filtering || checked[itemTagKey] || itemTagKey in tagsByKey) &&
-                          <Img src={details[vid]?.cover || posts[vid]?.cover || ""} fallbacks={details[vid]?.cover_fallbacks || posts[vid]?.cover_fallbacks} eager />}
+                          <Img src={details[vid]?.cover || posts[vid]?.cover || initialFallbackCover || ""} fallbacks={details[vid]?.cover_fallbacks || posts[vid]?.cover_fallbacks || initialFallbackFallbacks} eager />}
                         <div className="absolute inset-0" style={{ background: "rgba(0,0,0,.25)" }} />
                       </div>
                     )}
@@ -490,7 +495,7 @@ export default function Feed({
                 ) : (
                   <div className="absolute inset-0">
                     {(!filtering || checked[itemTagKey] || itemTagKey in tagsByKey) &&
-                      <Img src={details[vid]?.cover || posts[vid]?.cover || ""} fallbacks={details[vid]?.cover_fallbacks || posts[vid]?.cover_fallbacks} eager={Math.abs(i - index) <= 1} shimmer={false} />}
+                      <Img src={details[vid]?.cover || posts[vid]?.cover || initialFallbackCover || ""} fallbacks={details[vid]?.cover_fallbacks || posts[vid]?.cover_fallbacks || initialFallbackFallbacks} eager={Math.abs(i - index) <= 1} shimmer={false} />}
                     <div className="absolute inset-0" style={{ background: "rgba(0,0,0,.25)" }} />
                   </div>
                 )}

@@ -14,5 +14,7 @@ export function buildCardOpenPage(card: VideoCard, visible: readonly VideoCard[]
     videoIds: videoIds.length ? videoIds : [card.id],
     index: index >= 0 ? index : 0,
     title,
+    cover: card.cover,
+    coverFallbacks: card.cover_fallbacks,
   };
 }

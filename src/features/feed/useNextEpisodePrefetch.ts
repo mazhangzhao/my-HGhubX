@@ -4,6 +4,9 @@ import { shouldPrefetchNextUrl } from "../playback/nextEpisodePreheat";
 import type { PlaybackClock } from "../playback/playbackClock";
 import { sanitizePlayQualities } from "../playback/qualityPolicy";
 
+/** 首播起播后保持稳定播放一段时间再预取下一部，避免首播请求与后台预取挤在一起。 */
+const NEXT_VIDEO_STABLE_DELAY_MS = 2_000;
+
 type PlayGuard = { allowed: boolean; id: number | undefined; permissionKey: string; playKey: string };
 
 /** 在临近当前集有效结尾（或短视频起播）时预取下一集播放地址，避免长视频过早预取在片尾前过期。 */
@@ -88,7 +91,7 @@ export function useNextEpisodeUrlPrefetch(opts: {
   ]);
 }
 
-/** 当前视频首帧完成后预取下一部；开启标签过滤或存在观看历史时严格串行校验，否则并行拉详情与首集地址。 */
+/** 当前视频稳定播放后预取下一部；先取详情按续播目标集数再拉首集地址，避免预取集数与续播不匹配。 */
 export function useNextVideoPrefetch(opts: {
   active: boolean;
   mounted: MutableRefObject<boolean>;
@@ -100,6 +103,8 @@ export function useNextVideoPrefetch(opts: {
   allowed: boolean;
   playingKey: string;
   playKey: string;
+  paused: boolean;
+  err: string;
   nextFeedKey: string;
   hasNextFeedUrl: boolean;
   permissionKey: string;
@@ -122,17 +127,20 @@ export function useNextVideoPrefetch(opts: {
   hasPlayUrl: (key: string) => boolean;
 }) {
   const {
-    active, mounted, curId, index, nextVideoId, kind, mode, allowed, playingKey, playKey,
+    active, mounted, curId, index, nextVideoId, kind, mode, allowed, playingKey, playKey, paused, err,
     nextFeedKey, hasNextFeedUrl, permissionKey, accountScope, lineEpoch, filtering,
-    blockReason, onBlocked, requestDetail, requestPlay, hasHistoryFor, resolvePrefetchEp,
+    blockReason, onBlocked, requestDetail, requestPlay, resolvePrefetchEp,
     idsRef, detailsRef, playGuard, putDetail, markChecked, putPlayUrl, putHevcUrl, hasPlayUrl,
   } = opts;
 
   useEffect(() => {
     const nextId = nextVideoId;
     if (!active || !curId || !nextId || kind !== "video" || !allowed || playingKey !== playKey) return;
+    // 首播宽限期内暂停、报错或尚未稳定播放时，暂不预取，等待下一次稳定播放再触发。
+    if (paused || err) return;
     if (detailsRef.current[nextId] && hasNextFeedUrl) return;
     let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const currentId = curId;
     const currentPermission = permissionKey;
     const stillRelevant = () => alive && mounted.current && playGuard.current.id === currentId
@@ -145,54 +153,46 @@ export function useNextVideoPrefetch(opts: {
       if (hevc) putHevcUrl(key, hevc);
     };
     const checkedKey = `${accountScope}:${lineEpoch}:${kind}:${nextId}`;
-    const canParallel = !filtering && !hasHistoryFor(nextId);
 
-    void (async () => {
-      try {
-        if (canParallel) {
-          const detailPromise = detailsRef.current[nextId]
-            ? Promise.resolve(detailsRef.current[nextId])
-            : requestDetail(nextId).then((nextDetail) => {
-                if (stillRelevant() && !detailsRef.current[nextId]) {
-                  putDetail(nextId, nextDetail);
-                  markChecked(checkedKey);
-                }
-                return nextDetail;
-              });
-          const nextKey = `${accountScope}:${nextId}:1`;
-          const playPromise = hasPlayUrl(nextKey)
-            ? Promise.resolve()
-            : requestPlay(nextId, 1).then((info) => {
-                if (stillRelevant()) storePlayInfo(nextKey, info);
-              });
-          await Promise.allSettled([detailPromise, playPromise]);
-          return;
+    const startPrefetch = () => {
+      void (async () => {
+        try {
+          const nextDetail = detailsRef.current[nextId]
+            || await requestDetail(nextId).then((nextDetail) => {
+              if (stillRelevant() && !detailsRef.current[nextId]) {
+                putDetail(nextId, nextDetail);
+                markChecked(checkedKey);
+              }
+              return nextDetail;
+            });
+          if (!stillRelevant()) return;
+          if (!detailsRef.current[nextId]) {
+            putDetail(nextId, nextDetail);
+            markChecked(checkedKey);
+          }
+          if (filtering && blockReason(nextDetail.tags)) {
+            if (mode === "home") onBlocked?.(nextId);
+            return;
+          }
+          // 按续播目标集数预热，避免预取 ep=1 与实际续播集数不匹配导致缓存不命中。
+          const targetEp = resolvePrefetchEp(nextId, nextDetail);
+          const nextKey = `${accountScope}:${nextId}:${targetEp}`;
+          if (hasPlayUrl(nextKey)) return;
+          const info = await requestPlay(nextId, targetEp);
+          if (!stillRelevant()) return;
+          storePlayInfo(nextKey, info);
+        } catch {
+          // The next item resolves normally when selected.
         }
-        const nextDetail = detailsRef.current[nextId] || await requestDetail(nextId);
-        if (!stillRelevant()) return;
-        if (!detailsRef.current[nextId]) {
-          putDetail(nextId, nextDetail);
-          markChecked(checkedKey);
-        }
-        if (filtering && blockReason(nextDetail.tags)) {
-          if (mode === "home") onBlocked?.(nextId);
-          return;
-        }
-        const targetEp = resolvePrefetchEp(nextId, nextDetail);
-        const nextKey = `${accountScope}:${nextId}:${targetEp}`;
-        if (hasPlayUrl(nextKey)) return;
-        const info = await requestPlay(nextId, targetEp);
-        if (!stillRelevant()) return;
-        storePlayInfo(nextKey, info);
-      } catch {
-        // The next item resolves normally when selected.
-      }
-    })();
-    return () => { alive = false; };
+      })();
+    };
+
+    timer = setTimeout(startPrefetch, NEXT_VIDEO_STABLE_DELAY_MS);
+    return () => { alive = false; if (timer !== undefined) clearTimeout(timer); };
   }, [
-    active, mounted, curId, index, nextVideoId, kind, mode, allowed, playingKey, playKey,
+    active, mounted, curId, index, nextVideoId, kind, mode, allowed, playingKey, playKey, paused, err,
     nextFeedKey, hasNextFeedUrl, permissionKey, accountScope, lineEpoch, filtering,
-    blockReason, onBlocked, requestDetail, requestPlay, hasHistoryFor, resolvePrefetchEp,
+    blockReason, onBlocked, requestDetail, requestPlay, resolvePrefetchEp,
     idsRef, detailsRef, playGuard, putDetail, markChecked, putPlayUrl, putHevcUrl, hasPlayUrl,
   ]);
 }
