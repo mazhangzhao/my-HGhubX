@@ -1491,6 +1491,7 @@
     "network.line": "线路",
     "network.lineUpdatedPleaseReTestThe": "线路已更新，请重新检测当前线路",
     "network.loading": "读取中…",
+    "network.longPressCopyLine": "长按复制线路地址",
     "network.mirrorLines": "镜像线路",
     "network.mirrorUrl": "镜像地址",
     "network.pleaseCheckTheAddressAndNetwork": "请检查地址和网络",

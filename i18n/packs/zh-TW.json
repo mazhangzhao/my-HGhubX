@@ -1475,6 +1475,7 @@
     "network.line": "線路",
     "network.lineUpdatedPleaseReTestThe": "線路已更新，請重新檢測當前線路",
     "network.loading": "讀取中…",
+    "network.longPressCopyLine": "長按複製線路地址",
     "network.mirrorLines": "映象線路",
     "network.mirrorUrl": "映象地址",
     "network.pleaseCheckTheAddressAndNetwork": "請檢查地址和網路",

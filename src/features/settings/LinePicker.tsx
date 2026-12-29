@@ -5,24 +5,34 @@ import { api, hostOf, isMobile, type LineApply, type LineItem, type LineProbe, t
 import { classifyApiError } from "../../shared/api/errorFormat";
 import { tracePlayback } from "../../shared/diagnostics/playbackDiagnostics";
 import { autoLineEnabled, setAutoLine } from "../../shared/network/autoLine";
+import { copyText } from "../../shared/lib/clipboard";
 import { useSourceState, useToast } from "../../shared/model/store";
 import { sourceDisplayName } from "../../shared/model/sourceOrganization";
 import { useSourceOrganization } from "../../shared/model/useSourceOrganization";
 import { DialogHeader, Modal, Sheet, Toggle } from "../../shared/ui/ui";
+import { useLongPress } from "../../shared/ui/hooks/useLongPress";
 import { ICheck, IRefresh, ISettings } from "../../shared/ui/icons";
 import { tr, trDynamic } from "../../shared/i18n";
 import "../../styles/line-picker.css";
 
 type ProbeMap = Record<string, LineProbe>;
 
-/* 单条线路：左侧点一下即切换，右侧单独检测 */
-function Row({ item, current, probe, busy, disabled, onPick, onProbe }: {
+/* 单条线路：左侧点一下即切换，长按复制地址，右侧单独检测 */
+function Row({ item, current, probe, busy, disabled, onPick, onProbe, onCopy }: {
   item: LineItem; current: boolean; probe?: LineProbe; busy: boolean; disabled: boolean;
-  onPick: (url: string) => void; onProbe: (url: string) => void;
+  onPick: (url: string) => void; onProbe: (url: string) => void; onCopy: (url: string) => void;
 }) {
+  const press = useLongPress({
+    enabled: !disabled,
+    onLongPress: () => onCopy(item.url),
+    allowContextMenu: true,
+    allowKeyboardMenu: true,
+  });
   return (
     <div className={`flex items-center gap-2 px-3.5 py-2.5 transition-colors ${current ? "bg-s3/70" : "hover:bg-[var(--p-hover)]"}`}>
-      <Button onClick={() => onPick(item.url)} disabled={disabled} className="flex-1 min-w-0 text-left pressable disabled:opacity-60">
+      <Button {...press.bind} onClick={event => { if (press.consumeSuppressedClick(event)) return; onPick(item.url); }}
+        disabled={disabled} className="flex-1 min-w-0 text-left pressable disabled:opacity-60"
+        title={tr("network.longPressCopyLine")}>
         <div className="flex items-center gap-1.5 text-[14px] text-on">
           <span className="truncate">{item.name ? trDynamic(item.name) : (item.host || hostOf(item.url))}</span>
           {current && <ICheck size={13} className="text-mint shrink-0" />}
@@ -182,6 +192,11 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
     if (state?.base === url) return;
     void applyLine(url, async () => ({ base: await api.lineSet(url), custom: false }));
   };
+  const copyLine = (url: string) => {
+    void copyText(url)
+      .then(() => toast(tr("common.linkCopied"), "ok"))
+      .catch(() => toast(tr("common.copyFailed"), "info"));
+  };
   const saveCustom = () => {
     const raw = custom.trim();
     try {
@@ -264,7 +279,7 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
         <Surface className="rounded-(--r-md) bg-s2 divide-y divide-s3 overflow-hidden">
           {fixed.map((it) => (
             <Row key={it.url} item={it} current={state?.base === it.url} probe={probes[it.url]}
-              busy={probing === it.url} disabled={busyAll} onPick={pick} onProbe={(u) => probe([{ url: u }], u)} />
+              busy={probing === it.url} disabled={busyAll} onPick={pick} onProbe={(u) => probe([{ url: u }], u)} onCopy={copyLine} />
           ))}
           {!fixed.length && <div className="px-3.5 py-3 text-[12px] text-mut">{ready ? tr("common.noSourcesYet") : tr("network.loading")}</div>}
         </Surface>
@@ -300,7 +315,7 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
           )}
           {!loadingMirrors && mirrorItems.map((it) => (
             <Row key={it.url} item={it} current={state?.base === it.url} probe={probes[it.url]}
-              busy={probing === it.url} disabled={busyAll} onPick={pick} onProbe={(u) => probe([{ url: u }], u)} />
+              busy={probing === it.url} disabled={busyAll} onPick={pick} onProbe={(u) => probe([{ url: u }], u)} onCopy={copyLine} />
           ))}
         </Surface>
 

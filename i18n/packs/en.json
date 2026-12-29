@@ -1491,6 +1491,7 @@
     "network.line": "Line",
     "network.lineUpdatedPleaseReTestThe": "Line updated; please re-test the current line",
     "network.loading": "Loading…",
+    "network.longPressCopyLine": "Long press to copy line URL",
     "network.mirrorLines": "Mirror Lines",
     "network.mirrorUrl": "Mirror URL",
     "network.pleaseCheckTheAddressAndNetwork": "Please check the address and network connection",

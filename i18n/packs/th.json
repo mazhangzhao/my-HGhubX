@@ -1316,6 +1316,7 @@
     "network.line": "เส้นทาง",
     "network.lineUpdatedPleaseReTestThe": "อัปเดตเส้นทางแล้ว โปรดทดสอบเส้นทางปัจจุบันอีกครั้ง",
     "network.loading": "กำลังโหลด…",
+    "network.longPressCopyLine": "กดค้างเพื่อคัดลอกที่อยู่ลิงก์",
     "network.mirrorLines": "เส้นทางสำรอง",
     "network.mirrorUrl": "URL ของเซิร์ฟเวอร์สำรอง",
     "network.pleaseCheckTheAddressAndNetwork": "โปรดตรวจสอบที่อยู่และการเชื่อมต่อเครือข่าย",
