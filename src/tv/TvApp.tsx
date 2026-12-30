@@ -4,9 +4,8 @@ import { formatUserError } from "../shared/api/errorFormat";
 import { N_, tr, trDynamic, useLocale } from "../shared/i18n";
 import type { LanHandoffPayload, SourceCookiesUpdatedEvent } from "../shared/lan/types";
 import { exitApp } from "../shared/lib/appLifecycle";
-import { runBack } from "../shared/lib/back";
-import QuickLanguageBar from "../shared/ui/QuickLanguageBar";
-import { IHome, IGrid, ISearch, IStar, ISettings, ILayers, IChevronDown, Logo } from "../shared/ui/icons";
+import { notifyTvPinAppExit } from "./pinLock";
+import { IHome, IHomeF, IGrid, IGridF, ISearch, ISearchF, IStar, IStarF, ISettings, ISettingsF, ILayers, IChevronDown, Logo } from "../shared/ui/icons";
 import { useContentPreferences } from "../shared/model/contentPreferences";
 import { sourceDisplayName } from "../shared/model/sourceOrganization";
 import { useSourceOrganization } from "../shared/model/useSourceOrganization";
@@ -18,6 +17,8 @@ import { focusContent, registerRemoteInterceptor, rememberFocus, restoreFocus, s
 import { indexMetadata, setCatalogPaused } from "./search/catalog";
 import { saveContent, type TvCrossSourceLibraryEntry } from "./library";
 import { setPlaybackPreferences, usePlaybackPreferences } from "./preferences";
+import { checkTvUpdate, useTvHasUpdate } from "./updater";
+import { watchUpdateChecks } from "../shared/lib/updateSchedule";
 import HomePage from "./HomePage";
 import BrowsePage from "./BrowsePage";
 import SearchPage from "./SearchPage";
@@ -41,6 +42,7 @@ import {
 import TvErrorBoundary from "./TvErrorBoundary";
 import { usePendingDeepLink } from "../shared/lib/deepLink";
 import { notifySourceChanged } from "../shared/lib/sourceEvents";
+import { probeNativeCapabilities } from "../features/playback/native/engine";
 import {
   buildDemoOfflinePackageJson,
   DEMO_OFFLINE_SOURCE_ID,
@@ -51,6 +53,7 @@ type Tab = "home"|"browse"|"search"|"library"|"settings";
 // A null part defers selection until the new season's actual episode list is available.
 type Route = {kind:"detail";content:TvContent;detail?:Detail}|{kind:"player";content:TvContent;part:string|null;seconds:number;detail?:Detail};
 const nav = [{id:"home",label:N_("nav.home"),Icon:IHome},{id:"browse",label:N_("tv.browse"),Icon:IGrid},{id:"search",label:N_("common.search"),Icon:ISearch},{id:"library",label:N_("tv.library"),Icon:IStar},{id:"settings",label:N_("nav.settings"),Icon:ISettings}] as const;
+const activeNavIcons = {home:IHomeF, browse:IGridF, search:ISearchF, library:IStarF, settings:ISettingsF};
 const registerOledWake = (onWake: () => boolean) => registerRemoteInterceptor(() => onWake());
 function TvSleepTimerNotice() {
   const [message, setMessage] = useState("");
@@ -91,14 +94,6 @@ function TvSleepTimerNotice() {
   return <div className="tv-sleep-notice" role="status">{message}</div>;
 }
 
-function TvLaunchLanguageBar({ suppressed }: { suppressed: boolean }) {
-  useRemoteScope({
-    id: "locale-picker",
-    priority: 100,
-    onKey: (key) => (key === "back" ? runBack() : false),
-  });
-  return <QuickLanguageBar surface="tv-launch" tv suppressed={suppressed} />;
-}
 function DetailRoute({
   content,
   sourceKey,
@@ -197,7 +192,8 @@ function PlayerRoute({
 
 export default function TvApp(){
   useLocale();
-  const tv=useTvSource(),actions=useTvActions(),prefs=useContentPreferences(),playback=usePlaybackPreferences();
+  useEffect(() => { void probeNativeCapabilities(); }, []);
+  const tv=useTvSource(),actions=useTvActions(),prefs=useContentPreferences(),playback=usePlaybackPreferences(),hasUpdate=useTvHasUpdate();
   const sourceOrganization=useSourceOrganization();
   const [tab,setTab]=useState<Tab>("home"),[visited,setVisited]=useState<Tab[]>(["home"]),[stack,setStack]=useState<Route[]>([]);
   const [deepLink,clearDeepLink]=usePendingDeepLink();
@@ -215,6 +211,8 @@ export default function TvApp(){
   const { sourceState, activeSource, incomingHandoff } = tv;
   const activeSourceLabel=activeSource?sourceDisplayName(activeSource,sourceOrganization):"";
   const { refreshSourceState, clearIncomingHandoff } = actions;
+  const updateReady=tv.ready&&sourceState!==null;
+  useEffect(()=>{ if(updateReady)return watchUpdateChecks(()=>checkTvUpdate(false)); },[updateReady]);
   const sourceSwitchAvailable=sourceState!==null&&sourceState!=="unsupported";
   const needsSource=sourceState!==null&&sourceState!=="unsupported"&&!activeSource;
   const demoActive=!needsSource&&isDemoOfflineSource(activeSource);
@@ -335,6 +333,7 @@ export default function TvApp(){
     rememberFocus(pageRef.current);
     if(navRef.current.stackLen){setStack(s=>s.slice(0,-1));return;}
     if(navRef.current.tab!==navRef.current.defaultTab){setTab(navRef.current.defaultTab);return;}
+    notifyTvPinAppExit();
     void exitApp().catch(() => {});
   },[]);
   useEffect(()=>{
@@ -352,6 +351,13 @@ export default function TvApp(){
     allowKeyboardMenu:true,
   });
   useRemoteScope({id:"app",priority:0,onKey:key=>{
+    if(!current && key==="right" && document.activeElement?.closest(".tv-sidebar")) {
+      return focusContent(page);
+    }
+    if(!current && key==="down" && tab==="home" && document.activeElement?.closest(".tv-top-source-bar")) {
+      const scroll = document.activeElement.closest<HTMLElement>(".tv-page-scroll");
+      if(scroll) return focusContent(page, scroll);
+    }
     if(key==="back"){
       const active=document.activeElement as HTMLElement|null;
       if(!current&&active?.closest(".tv-sidebar")&&focusContent(page))return true;
@@ -446,7 +452,32 @@ export default function TvApp(){
   const installedCount=sourceState&&sourceState!=="unsupported"?sourceState.sources.length:0;
   if(!tv.ready||sourceState===null)return <main className="tv-boot-status"><h1>{tr("tv.preparingLocalLibrary")}</h1><TvStatus busy={!tv.error} error={tv.error} onRetry={actions.retry}/></main>;
   return <TvSiteAccessContext.Provider value={siteAccessState}><TvLanCookieSyncContext.Provider value={canOpenLanCookieSync?openLanCookieSync:null}><div className="tv-app">
-    {!current&&<nav className="tv-sidebar" aria-label={tr("app.mainNavigation")} data-tv-region="navigation" data-tv-columns="1"><div className="tv-brand"><Logo size={32}/><span>HGhubX Mod <small>TV</small></span></div>{enabledNav.map(({id,label,Icon})=>{const labelText=tr(label);const disabledNav=needsSource&&id!=="settings";const navClass=id==="settings"?"tv-nav-settings":undefined;return <button key={id} ref={id==="home"?navHomeRef:undefined} data-tv-focus={`nav-${id}`} data-tv-long-press={id==="home"&&sourceSwitchAvailable&&!disabledNav?"true":undefined} disabled={disabledNav} className={navClass} aria-label={labelText} title={id==="home"&&sourceSwitchAvailable&&!disabledNav?tr("tv.longPressOrPressMenuTo"):undefined} aria-current={tab===id&&!disabledNav?"page":undefined} {...(id==="home"&&!disabledNav?homeLongPress.bind:{})} onClick={event=>{if(disabledNav)return;if(id==="home"&&homeLongPress.consumeSuppressedClick(event))return;navigate(id);}}><Icon size={26}/><span>{labelText}</span></button>;})}</nav>}
+    {!current&&<nav className="tv-sidebar"
+      onFocus={event=>{event.currentTarget.dataset.expanded="true";}}
+      onBlur={event=>{if(!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)))delete event.currentTarget.dataset.expanded;}}
+      aria-label={tr("app.mainNavigation")} data-tv-region="navigation" data-tv-columns="1">
+      <div className="tv-brand"><Logo size={32}/><span>HGhubX Mod <small>TV</small></span></div>
+      {enabledNav.map(({id,label,Icon})=>{
+        const labelText=tr(label);
+        const disabledNav=needsSource&&id!=="settings";
+        const selected=tab===id&&!disabledNav;
+        const NavIcon=selected?activeNavIcons[id]:Icon;
+        return <button
+          key={id} ref={id==="home"?navHomeRef:undefined}
+          data-tv-focus={`nav-${id}`}
+          data-tv-long-press={id==="home"&&sourceSwitchAvailable&&!disabledNav?"true":undefined}
+          disabled={disabledNav} className={id==="settings"?"tv-nav-settings":undefined}
+          aria-label={id==="settings"&&hasUpdate?tr("tv.updateAvailable",labelText):labelText}
+          title={id==="home"&&sourceSwitchAvailable&&!disabledNav?tr("tv.longPressOrPressMenuTo"):undefined}
+          aria-current={selected?"page":undefined}
+          {...(id==="home"&&!disabledNav?homeLongPress.bind:{})}
+          onClick={event=>{if(disabledNav)return;if(id==="home"&&homeLongPress.consumeSuppressedClick(event))return;navigate(id);}}
+        >
+          <NavIcon size={26}/><span>{labelText}</span>
+          {id==="settings"&&hasUpdate&&<em className="tv-update-dot" aria-hidden="true"/>}
+        </button>;
+      })}
+    </nav>}
     {!current&&<div className="tv-sidebar-scrim" aria-hidden="true"/>}
     <main className={`tv-main-area${demoActive&&!current?" is-demo-active":""}`} hidden={!!current}>
       {demoActive&&!current&&tab!=="settings"&&(
@@ -628,7 +659,6 @@ export default function TvApp(){
         <TvLanInterconnect compact onImported={refreshSourceState}/>
       </TvModal>
     )}
-    <TvLaunchLanguageBar suppressed={!needsSource || Boolean(current) || tab === "settings" || sourceSwitcherOpen || Boolean(deepLink) || Boolean(incomingHandoff) || lanCookieSyncOpen} />
     <TvSleepTimerNotice />
     <OledBurnInGuard
       enabled={playback.oledGuard}

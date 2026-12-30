@@ -9,14 +9,12 @@ import { installGlobalErrorListeners, scheduleBootDiagnostics } from "./shared/d
 import { hasAcceptedAgreement, USAGE_AGREEMENT_KEY, USAGE_AGREEMENT_VERSION } from "./shared/storage/usageAgreement";
 import { preloadBootIpcs } from "./shared/api/bootPreload";
 import { initLocale, useLocale } from "./shared/i18n";
-import { initDynamicColor } from "./shared/lib/dynamicColor";
 import { initBoldText } from "./shared/lib/boldText";
 import { initSystemTheme } from "./shared/lib/systemTheme";
 import ErrorBoundary from "./shared/ui/ErrorBoundary";
 
 void initLocale();
 initSystemTheme();
-initDynamicColor();
 initBoldText();
 
 // [WEB 预览专用] 纯浏览器环境无 Tauri 后端，且协议同意只存本地 localStorage；

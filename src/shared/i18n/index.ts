@@ -7,7 +7,7 @@ import {
   type I18nLoadedPack,
   type I18nRegistrySnapshot,
 } from "../api/api";
-import { readStorage, STORAGE_KEYS } from "../storage/storage";
+import { STORAGE_KEYS } from "../storage/storage";
 import { hasAcceptedAgreement } from "../storage/usageAgreement";
 import {
   BASE_MESSAGES,
@@ -26,6 +26,7 @@ import {
   enrichInstalledList,
   filterDownloadablePacks,
   findKeyByBaseText,
+  formatLocaleCompactName,
   formatLocaleOptionSummary,
   getCachedBuiltinDictionary,
   getLocaleIndexLetter,
@@ -58,6 +59,7 @@ export {
   N_,
   compareByEnglishName,
   filterDownloadablePacks,
+  formatLocaleCompactName,
   formatLocaleOptionSummary,
   getLocaleIndexLetter,
   isBuiltinLocale,
@@ -270,10 +272,9 @@ function readDevPreviewQuery(): string | null {
   }
 }
 
-/** 已保存的语言；没有保存过一律是简体中文（不跟随系统语言）。 */
+/** 已固定为简体中文：忽略本地持久化的语言设置，启动一律使用内置简体中文（不跟随系统、不恢复旧保存值）。 */
 export function readStoredLocale(): Locale {
-  const saved = readStorage(STORAGE_KEYS.locale);
-  return isLocale(saved) ? saved : DEFAULT_LOCALE;
+  return BUILTIN_LOCALE;
 }
 
 function fill(text: string, params: Param[]): string {

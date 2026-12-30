@@ -49,6 +49,7 @@ export function useSourceDragSort({ items, enabled, getGeometry, onLiveReorder, 
   const suppressRef = useRef(false);
   const touchMoveRef = useRef<((event: TouchEvent) => void) | null>(null);
   const frameRef = useRef<number | null>(null);
+  const autoRafRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -81,7 +82,9 @@ export function useSourceDragSort({ items, enabled, getGeometry, onLiveReorder, 
   const reorderTo = useCallback((start: Start, targetY: number) => {
     const ids = itemsRef.current;
     const geom = getGeometryRef.current?.();
-    let insertBeforeId: string | null = null;
+    // 方向无关的间隙判定：找到最后一个中线在指针上方（含中线）的卡，把被拖卡插到它后面；
+    // 指针在所有卡之上则插到最前。这样向下拖能落到目标卡后方，向上拖能落到目标卡前方。
+    let insertAfterId: string | null = null;
 
     if (geom && containerRef.current) {
       // 用缓存几何算中线，避免每帧循环读取 DOM 触发强制同步布局。
@@ -90,40 +93,88 @@ export function useSourceDragSort({ items, enabled, getGeometry, onLiveReorder, 
         if (id === start.id) continue;
         const g = geom[id];
         if (!g) continue;
-        if (containerTop + g.top + g.height / 2 >= targetY) {
-          insertBeforeId = id;
-          break;
-        }
+        const mid = containerTop + g.top + g.height / 2;
+        if (targetY >= mid) insertAfterId = id;
+        else break;
       }
     } else {
       const els = Array.from(containerRef.current?.querySelectorAll<HTMLElement>(".src-card") ?? []);
       for (const el of els) {
         if (el.dataset.id === start.id) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.top + rect.height / 2 >= targetY) {
-          insertBeforeId = el.dataset.id ?? null;
-          break;
-        }
+        const mid = rect.top + rect.height / 2;
+        if (targetY >= mid) insertAfterId = el.dataset.id ?? null;
+        else break;
       }
     }
 
     const next = ids.filter(x => x !== start.id);
-    const idx = insertBeforeId === null ? next.length : next.indexOf(insertBeforeId);
-    const finalIdx = idx === -1 ? next.length : idx;
-    next.splice(finalIdx, 0, start.id);
-    // 顺序未变化时不提交，避免无谓渲染与槽位过渡被重启。
-    if (next.length === ids.length && next.every((id, i) => id === ids[i])) return;
-    callbacksRef.current.onLiveReorder(next);
+    let idx = insertAfterId === null ? 0 : next.indexOf(insertAfterId) + 1;
+    if (idx < 0 || idx > next.length) idx = next.length;
+    next.splice(idx, 0, start.id);
+    // 顺序未变化时不提交，避免无谓渲染与槽位过渡被重启；但仍返回最终顺序，供松手 flush 落库。
+    const changed = next.length !== ids.length || next.some((id, i) => id !== ids[i]);
+    if (changed) callbacksRef.current.onLiveReorder(next);
+    return next;
   }, []);
+
+  const getScroller = useCallback((): HTMLElement | null => {
+    const el = containerRef.current;
+    return el?.closest<HTMLElement>(".scroll-y") ?? el;
+  }, []);
+
+  const stopAutoScroll = useCallback(() => {
+    if (autoRafRef.current !== null) {
+      cancelAnimationFrame(autoRafRef.current);
+      autoRafRef.current = null;
+    }
+  }, []);
+
+  // 拖拽中指针停在滚动容器上下边缘带时自动滚动，越靠边速度越快；
+  // 滚动一帧后按最新指针位置重算插入点，拖到底部/顶部以外的卡片也能到达。
+  const startAutoScroll = useCallback(() => {
+    if (autoRafRef.current !== null) return;
+    const EDGE = 28;
+    const tick = () => {
+      autoRafRef.current = null;
+      const s = startRef.current;
+      const scroller = getScroller();
+      if (!s || !scroller) return;
+      const y = lastPointerRef.current.y;
+      const rect = scroller.getBoundingClientRect();
+      let delta = 0;
+      if (y > rect.bottom - EDGE) {
+        const depth = Math.max(0, Math.min(1, (rect.bottom - y) / EDGE));
+        delta = 2 + (1 - depth) * 14;
+      } else if (y < rect.top + EDGE) {
+        const depth = Math.max(0, Math.min(1, (y - rect.top) / EDGE));
+        delta = -(2 + (1 - depth) * 14);
+      }
+      if (delta !== 0) {
+        const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+        const prev = scroller.scrollTop;
+        scroller.scrollTop = Math.max(0, Math.min(maxScroll, prev + delta));
+        if (scroller.scrollTop !== prev) reorderTo(s, y);
+      }
+      autoRafRef.current = requestAnimationFrame(tick);
+    };
+    autoRafRef.current = requestAnimationFrame(tick);
+  }, [getScroller, reorderTo]);
 
   const teardown = useCallback(() => {
     const start = startRef.current;
     if (!start) return;
     const wasDragging = start.started;
+    // 高频触摸下最后一次 pointermove 可能还挂在 rAF 帧里；松手取消帧会丢掉最后定位，
+    // 导致被拖卡停在上一个插入位置（偏上）。先按最后指针位置同步 flush 一次，
+    // 并用 flush 算出的最终顺序落库，不依赖尚未刷新的 itemsRef。
+    let finalOrder: readonly string[] | null = null;
     if (frameRef.current !== null) {
       cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
+      if (wasDragging) finalOrder = reorderTo(start, lastPointerRef.current.y);
     }
+    stopAutoScroll();
     releaseCapture(start);
     clearTimer();
     detachTouchMove();
@@ -133,9 +184,9 @@ export function useSourceDragSort({ items, enabled, getGeometry, onLiveReorder, 
     window.removeEventListener("pointercancel", handleEnd);
     if (wasDragging) {
       setDraggingId(null);
-      callbacksRef.current.onCommit(itemsRef.current);
+      callbacksRef.current.onCommit(finalOrder ?? itemsRef.current);
     }
-  }, [clearTimer, releaseCapture, detachTouchMove]);
+  }, [clearTimer, releaseCapture, detachTouchMove, stopAutoScroll, reorderTo]);
 
   const handleMove = useCallback((e: PointerEvent) => {
     const start = startRef.current;
@@ -170,11 +221,12 @@ export function useSourceDragSort({ items, enabled, getGeometry, onLiveReorder, 
       clearTimer();
       detachTouchMove();
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      stopAutoScroll();
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleEnd);
       window.removeEventListener("pointercancel", handleEnd);
     };
-  }, [clearTimer, detachTouchMove, handleMove, handleEnd]);
+  }, [clearTimer, detachTouchMove, handleMove, handleEnd, stopAutoScroll]);
 
   const onPointerDown = (id: string) => (event: ReactPointerEvent<HTMLElement>) => {
     if (!enabled || !event.isPrimary) return;
@@ -217,6 +269,7 @@ export function useSourceDragSort({ items, enabled, getGeometry, onLiveReorder, 
       if (s.el) s.el.style.touchAction = "none";
       setDraggingId(id);
       suppressRef.current = true;
+      startAutoScroll();
     }, LONG_PRESS_MS);
   };
 

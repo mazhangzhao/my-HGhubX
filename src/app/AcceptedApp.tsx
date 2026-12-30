@@ -14,10 +14,10 @@ import SleepTimerHost from "../shared/ui/SleepTimerHost";
 import { ToastHost } from "../shared/ui/ui";
 import ErrorBoundary from "../shared/ui/ErrorBoundary";
 import { initAutoLine, setAutoLineSupported } from "../shared/network/autoLine";
+import { probeNativeCapabilities } from "../features/playback/native/engine";
 
 const DesktopWindowBar = lazy(() => import("./shell/DesktopWindowBar").then((module) => ({ default: module.DesktopWindowBar })));
 const ResizeHandles = lazy(() => import("./shell/ResizeHandles"));
-const QuickLanguageBar = lazy(() => import("../shared/ui/QuickLanguageBar"));
 const Settings = lazy(() => import("../features/settings/Settings"));
 const SourceOnboarding = lazy(() => import("./startup/SourceOnboarding"));
 const SourceImportPrompt = lazy(() => import("./SourceImportPrompt"));
@@ -191,11 +191,6 @@ function PreSourceShell({
                 />
               </Suspense>
             </div>
-            {!(settingsOpen || hasPendingImport) && (
-              <Suspense fallback={null}>
-                <QuickLanguageBar surface="launch" docked />
-              </Suspense>
-            )}
           </div>
         )}
         {settingsOpen && (
@@ -223,6 +218,8 @@ function SourceGate() {
   const [pendingSourceFile, clearPendingSourceFile] = usePendingSourceFile();
 
   useEffect(() => installAndroidBrowserFetchBridge(), []);
+
+  useEffect(() => { void probeNativeCapabilities(); }, []);
 
   const readyForApp =
     sourceState === "unsupported" ||

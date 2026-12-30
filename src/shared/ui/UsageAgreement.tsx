@@ -5,9 +5,8 @@ import { exitApp } from "../lib/appLifecycle";
 import { acceptUsageAgreement, USAGE_AGREEMENT_VERSION } from "../storage/usageAgreement";
 import "../../styles/usage-agreement.css";
 import { runBack, subscribeNativeBack, syncOhosBackIntercept, useHasBackConsumer, type RegisterStartupBack } from "../lib/back";
-import { tr, useLocale } from "../i18n";
+import { tr } from "../i18n";
 import { ICheck } from "./icons";
-import QuickLanguageBar from "./QuickLanguageBar";
 import { DesktopWindowBar, ResizeHandles } from "../../app/shell/DesktopWindowBar";
 
 /** Shared verbatim text for first-run signing and read-only review in Settings. */
@@ -23,28 +22,13 @@ export function UsageAgreementText() {
 }
 
 export default function UsageAgreement({ onAccept, registerBack, active = true }: { onAccept: () => void; registerBack?: RegisterStartupBack; active?: boolean }) {
-  useLocale();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [error, setError] = useState("");
   const [exiting, setExiting] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
   const hasBackConsumer = useHasBackConsumer();
-
-  useEffect(() => {
-    const root = panelRef.current;
-    if (!active || !root || isTv || typeof MutationObserver === "undefined") {
-      setLangOpen(false);
-      return;
-    }
-    const sync = () => setLangOpen(Boolean(root.querySelector(".qlb-root.is-open")));
-    sync();
-    const mo = new MutationObserver(sync);
-    mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
-    return () => mo.disconnect();
-  }, [active]);
 
   const prevDeclinedRef = useRef(declined);
 
@@ -119,7 +103,7 @@ export default function UsageAgreement({ onAccept, registerBack, active = true }
   };
 
   const card = (
-    <div className="hg-agreement-card" inert={!active || langOpen || undefined}>
+    <div className="hg-agreement-card" inert={!active || undefined}>
       <header className="hg-agreement-header">
         <h1 ref={titleRef} tabIndex={-1} id="hg-agreement-title">{declined ? tr("agreement.appHasNotFinishedStarting") : tr("common.termsOfUseAndDisclaimer")}</h1>
         <p id="hg-agreement-summary" className="hg-agreement-summary">{declined ? tr("agreement.youHaveNotAcceptedTheAgreement") : tr("agreement.pleaseReviewTheTermsBelowEspecially")}</p>
@@ -180,10 +164,8 @@ export default function UsageAgreement({ onAccept, registerBack, active = true }
         <DesktopWindowBar />
         <div
           className="hg-agreement flex-1 min-h-0"
-          data-qlb-open={langOpen || undefined}
           style={{ position: "relative", top: "auto", right: "auto", bottom: "auto", left: "auto", height: "auto", zIndex: "auto" }}
         >
-          <QuickLanguageBar surface="agreement" tv={false} suppressed={!active} />
           {card}
         </div>
         {(platform === "windows" || platform === "linux") && <ResizeHandles />}
@@ -191,9 +173,7 @@ export default function UsageAgreement({ onAccept, registerBack, active = true }
     );
   }
 
-  return <div ref={panelRef} className={isTv ? "hg-agreement" : `hg-agreement plat-${platform}`} data-qlb-open={langOpen || undefined} inert={!active} data-tv-modal={active ? "agreement" : undefined} role="dialog" aria-modal="true" aria-labelledby="hg-agreement-title" aria-describedby="hg-agreement-summary">
-    {!isTv && <QuickLanguageBar surface="agreement" suppressed={!active} />}
+  return <div ref={panelRef} className={isTv ? "hg-agreement" : `hg-agreement plat-${platform}`} inert={!active} data-tv-modal={active ? "agreement" : undefined} role="dialog" aria-modal="true" aria-labelledby="hg-agreement-title" aria-describedby="hg-agreement-summary">
     {card}
-    {isTv && <QuickLanguageBar surface="tv-agreement" tv suppressed={!active} />}
   </div>;
 }

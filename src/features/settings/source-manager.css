@@ -28,6 +28,17 @@
   font-size: 16px;
 }
 
+/* 源弹框头部收紧：压缩抓手上下留白与标题栏上下内边距，少占纵向空间 */
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .ios-sheet-grip {
+  margin-top: 5px;
+  margin-bottom: 2px;
+}
+
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .src-panel-header.ios-dialog-header {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
 .src-card.ios-surface {
   display: flex;
   flex-direction: column;
@@ -61,7 +72,7 @@ html.theme-light .src-card.ios-surface {
   border-color: color-mix(in srgb, var(--p-success) 48%, var(--ios-edge));
 }
 
-html.theme-light:not(.theme-dynamic) .src-card.ios-surface.is-active {
+html.theme-light .src-card.ios-surface.is-active {
   background: #e1fadc;
   border-color: color-mix(in srgb, var(--p-success) 44%, var(--ios-edge));
 }
@@ -97,7 +108,7 @@ html.theme-light .src-card-auto-line .ios-switch[data-state="on"] .ios-switch-tr
   border-color: color-mix(in srgb, var(--p-danger) 46%, var(--ios-edge));
 }
 
-html.theme-light:not(.theme-dynamic) .src-card.ios-surface.is-check-failed {
+html.theme-light .src-card.ios-surface.is-check-failed {
   background: color-mix(in srgb, var(--p-danger) 9%, var(--p-s1));
 }
 
@@ -255,8 +266,8 @@ html.theme-light:not(.theme-dynamic) .src-card.ios-surface.is-check-failed {
   color: var(--p-star);
 }
 
-html.theme-light:not(.theme-dynamic) .src-badge-pin,
-html.theme-light:not(.theme-dynamic) .src-badge-demo {
+html.theme-light .src-badge-pin,
+html.theme-light .src-badge-demo {
   background: color-mix(in srgb, #784909 12%, var(--p-s2));
   color: #6e4208;
 }
@@ -468,7 +479,7 @@ html.theme-light .src-card-batch {
   transform-origin: bottom right;
 }
 
-html.theme-light:not(.theme-dynamic) .src-menu {
+html.theme-light .src-menu {
   background: #fff;
   border-color: var(--ios-edge);
   box-shadow: 0 14px 32px rgb(36 32 28 / .16), 0 2px 6px rgb(36 32 28 / .07);
@@ -631,129 +642,6 @@ html.theme-light:not(.theme-dynamic) .src-menu {
   }
 }
 
-/* Material 3 dynamic color alignment */
-html.theme-dynamic .src-card.ios-surface,
-html.theme-dynamic .src-card-batch {
-  background: var(--p-s2);
-  border-color: var(--p-outline-variant, var(--ios-edge));
-  transition:
-    border-color .18s var(--md3-ease-emphasized, ease),
-    background-color .18s var(--md3-ease-emphasized, ease);
-}
-
-html.theme-dynamic.theme-light .src-card.ios-surface,
-html.theme-dynamic.theme-light .src-card-batch {
-  background: var(--p-s1);
-}
-
-html.theme-dynamic .src-card.ios-surface.is-active,
-html.theme-dynamic .src-card-batch.is-active {
-  background: var(--p-pc);
-  border-color: transparent;
-  color: var(--p-on-pc);
-}
-
-html.theme-dynamic .src-card.is-active .src-card-name,
-html.theme-dynamic .src-card-batch.is-active .src-card-name {
-  color: var(--p-on-pc);
-}
-
-html.theme-dynamic .src-card.is-active .src-card-note,
-html.theme-dynamic .src-card.is-active .src-card-checking {
-  color: var(--p-on-pc);
-  opacity: .88;
-}
-
-html.theme-dynamic .src-badge-active {
-  background: var(--p-pc);
-  color: var(--p-on-pc);
-  border-color: transparent;
-}
-
-html.theme-dynamic .src-card.is-active .src-badge-active,
-html.theme-dynamic .src-card-batch.is-active .src-badge-active {
-  background: var(--p-primary);
-  color: var(--p-on-primary);
-  border-color: transparent;
-}
-
-html.theme-dynamic .src-badge-pin,
-html.theme-dynamic .src-badge-demo {
-  background: var(--p-tc, var(--p-sec));
-  color: var(--p-on-tc, var(--p-on-sec));
-}
-
-html.theme-dynamic .src-card-btn.ios-button-secondary,
-html.theme-dynamic .src-card-btn.is-deactivate.ios-button-secondary,
-html.theme-dynamic .src-card-more.ios-button {
-  border-color: var(--p-outline, var(--ios-edge));
-}
-
-html.theme-dynamic .src-card.is-active .src-card-btn.ios-button-secondary,
-html.theme-dynamic .src-card.is-active .src-card-btn.is-deactivate.ios-button-secondary,
-html.theme-dynamic .src-card.is-active .src-card-more.ios-button {
-  background: transparent;
-  color: var(--p-on-pc);
-  border-color: color-mix(in srgb, var(--p-on-pc) 36%, transparent);
-}
-
-html.theme-dynamic .src-card.is-active .src-card-result {
-  background: var(--p-s1);
-  color: var(--p-on);
-}
-
-html.theme-dynamic .src-card-batch.is-checked {
-  background: var(--p-danger-c, var(--p-s2));
-  border-color: transparent;
-  color: var(--p-on-danger-c, var(--p-danger));
-}
-
-html.theme-dynamic .src-card.ios-surface.is-check-failed {
-  background: var(--p-danger-c, color-mix(in srgb, var(--p-danger) 11%, var(--p-s2)));
-  border-color: color-mix(in srgb, var(--p-danger) 46%, var(--ios-edge));
-}
-
-html.theme-dynamic .src-card-batch.is-checked .src-card-name {
-  color: var(--p-on-danger-c, var(--p-danger));
-}
-
-html.theme-dynamic .src-menu {
-  background: var(--p-s2);
-  border: 1px solid var(--p-outline-variant, var(--ios-edge));
-  border-radius: 12px;
-  box-shadow: var(--md3-elev-2, 0 2px 8px rgb(0 0 0 / .2));
-  animation-timing-function: var(--md3-ease-emphasized, cubic-bezier(.2, 0, 0, 1));
-}
-
-html.theme-dynamic .src-menu-sep {
-  background: var(--p-outline-variant, var(--ios-edge));
-}
-
-html.theme-dynamic .src-menu-item.ios-button:focus-visible {
-  background: var(--md3-state-hover, var(--p-hover));
-  outline-color: var(--p-primary);
-}
-
-html.theme-dynamic .src-menu-item.is-danger.ios-button:focus-visible {
-  background: var(--p-danger-c, color-mix(in srgb, var(--p-danger) 14%, transparent));
-  color: var(--p-on-danger-c, var(--p-danger));
-}
-
-@media (hover: hover) {
-  html.theme-dynamic .src-menu-item.ios-button:hover:not(:disabled) {
-    background: var(--md3-state-hover, var(--p-hover));
-  }
-
-  html.theme-dynamic .src-menu-item.is-danger.ios-button:hover:not(:disabled) {
-    background: var(--p-danger-c, color-mix(in srgb, var(--p-danger) 14%, transparent));
-    color: var(--p-on-danger-c, var(--p-danger));
-  }
-
-  html.theme-dynamic .src-menu-item.is-danger.ios-button:hover:not(:disabled) .src-menu-icon {
-    color: var(--p-on-danger-c, var(--p-danger));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .src-menu {
     animation: none;
@@ -793,7 +681,7 @@ html.theme-dynamic .src-menu-item.is-danger.ios-button:focus-visible {
   text-align: start;
 }
 
-html.theme-light:not(.theme-dynamic) .src-card-line-btn.ios-button {
+html.theme-light .src-card-line-btn.ios-button {
   background: #fafafa;
 }
 
@@ -1015,4 +903,27 @@ html.theme-light:not(.theme-dynamic) .src-card-line-btn.ios-button {
     justify-content: center;
     padding-inline: 10px;
   }
+}
+
+/* 视频源弹框列表区：让竖向滚动条在浅色/深色主题下都清晰可见 */
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .scroll-y {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(120 130 150 / .45) transparent;
+}
+
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .scroll-y::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .scroll-y::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .scroll-y::-webkit-scrollbar-thumb {
+  background: rgb(120 130 150 / .45);
+  border-radius: 99px;
+}
+
+.ios-overlay-sheet .ios-dialog.hghubx-src-sheet .scroll-y::-webkit-scrollbar-thumb:hover {
+  background: rgb(120 130 150 / .6);
 }

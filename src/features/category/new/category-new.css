@@ -29,8 +29,7 @@ html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-co
 
 /* 第二行频道：经典下划线风格，共享一条金色指示条随选中项平滑平移，去掉背景圆/胶囊 */
 html .ios-channel-tab-strip { position:relative; }
-html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab,
-html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab {
+html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab {
   min-height:0;
   min-block-size:0;
   padding:6px 4px 10px;
@@ -46,10 +45,8 @@ html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-ta
   overflow:visible;
   box-shadow:none;
 }
-html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab::after,
-html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab::after { content:none; }
-html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pressed="true"],
-html.theme-md3 .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pressed="true"] {
+html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab::after { content:none; }
+html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pressed="true"] {
   background:transparent !important;
   border:0 !important;
   color:var(--cat-txt) !important;

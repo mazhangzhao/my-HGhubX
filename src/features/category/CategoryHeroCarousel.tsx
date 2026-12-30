@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { cardIdentityKey } from "../../shared/api/cardKind";
 import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
 import { tr } from "../../shared/i18n";
@@ -156,6 +156,8 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "touch") return;
     if (count < 2 || !event.isPrimary) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if ((event.target as HTMLElement | null)?.closest(".category-hero-arrow")) return;
     clearClickSuppression();
     dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
@@ -189,6 +191,7 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
   };
 
   const epLabel = cardEpisodeLabel(activeItem);
+  const summary = typeof activeItem.description === "string" ? activeItem.description.trim() : "";
   const channelLabel = showChannelLabel ? activeSlide.channelLabel.trim() : "";
   const normalizedChannel = channelLabel.toLowerCase();
   const displayTags = (activeItem.tags ?? [])
@@ -197,13 +200,28 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
     .slice(0, 2);
   const hasSub = Boolean(channelLabel || epLabel || displayTags.length);
 
+  const onHeroKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (count < 2) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      step(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      step(1);
+    }
+  };
+
   return (
-    <div className="category-hero a-rise" data-category-hero="" data-tab-swipe-ignore="">
-      {activeItem.cover && (
-        <div className="category-hero-ambient" aria-hidden="true">
-          <Img src={activeItem.cover} fallbacks={activeItem.cover_fallbacks} eager alt="" />
-        </div>
-      )}
+    <div
+      className="category-hero a-rise"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={tr("category.discover")}
+      data-category-hero=""
+      data-tab-swipe-ignore=""
+      onKeyDown={onHeroKeyDown}
+    >
+      <div className="category-hero-ambient" aria-hidden="true" />
       <div
         ref={stageRef}
         className="category-hero-stage"
@@ -216,7 +234,13 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
           <Button
             type="button"
             aria-label={tr("category.scrollLeft")}
-            onClick={() => step(-1)}
+            onClick={() => {
+              if (suppressClickRef.current) {
+                clearClickSuppression();
+                return;
+              }
+              step(-1);
+            }}
             className="ios-icon-button category-hero-arrow is-prev"
           >
             <IChevL size={16} />
@@ -267,7 +291,13 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
           <Button
             type="button"
             aria-label={tr("category.scrollRight")}
-            onClick={() => step(1)}
+            onClick={() => {
+              if (suppressClickRef.current) {
+                clearClickSuppression();
+                return;
+              }
+              step(1);
+            }}
             className="ios-icon-button category-hero-arrow is-next"
           >
             <IChevR size={16} />
@@ -281,7 +311,7 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
           onClick={() => onOpenSlide(activeSlide)}
           className="category-hero-title"
         >
-          <span className="truncate">{activeItem.title}</span>
+          <span className="category-hero-name">{activeItem.title}</span>
         </Button>
         {hasSub && (
           <div className="category-hero-sub">
@@ -290,6 +320,9 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
             {epLabel && displayTags.length > 0 ? <span aria-hidden="true">·</span> : null}
             {displayTags.length > 0 ? <span className="truncate">{displayTags.join(" · ")}</span> : null}
           </div>
+        )}
+        {summary && summary !== activeItem.title.trim() && (
+          <p className="category-hero-summary">{summary}</p>
         )}
         {count > 1 && (
           <div className="category-hero-dots" role="group" aria-label={tr("category.discover")}>
@@ -301,7 +334,9 @@ export const CategoryHeroCarousel = memo(function CategoryHeroCarousel({
                 aria-current={i === safeIndex ? "true" : undefined}
                 onClick={() => selectIndex(i)}
                 className={`category-hero-dot${i === safeIndex ? " is-active" : ""}`}
-              />
+              >
+                <span className="category-hero-dot-pill" aria-hidden="true" />
+              </button>
             ))}
           </div>
         )}

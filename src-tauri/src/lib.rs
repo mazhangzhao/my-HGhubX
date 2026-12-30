@@ -500,13 +500,22 @@ async fn sync_native_media_session(
     #[cfg(target_os = "ios")]
     {
         let _ = &app;
-        let playing = state.playing;
-        let background_play = state.background_play;
-        let muted = state.muted;
-        let buffering = state.buffering;
-        let pip_active = state.pip_active;
         let _ = tauri::async_runtime::spawn_blocking(move || {
-            ios_media_session::sync(playing, background_play, muted, buffering, pip_active);
+            ios_media_session::sync(
+                state.playing,
+                state.background_play,
+                state.muted,
+                state.buffering,
+                state.pip_active,
+                &state.title,
+                &state.artist,
+                &state.album,
+                state.position_ms,
+                state.duration_ms,
+                state.playback_rate,
+                state.can_prev,
+                state.can_next,
+            );
         })
         .await;
         Ok(())
@@ -896,6 +905,7 @@ pub fn run() {
                 ios_layout::bind_file_open_app(app.handle().clone());
                 ios_layout::install_bold_text_observer(app.handle().clone());
                 ios_media_session::bind_app(app.handle().clone());
+                native_player::ios::bind_app(app.handle().clone());
             }
             // macOS 主窗口在此创建：先按系统红绿灯尺寸算出居中位置（见 macos_titlebar.rs）
             #[cfg(target_os = "macos")]
@@ -913,8 +923,15 @@ pub fn run() {
                     if webview.label() == "main" {
                         windows_window::install_main_webview_bounds_sync(&webview);
                     }
+                    #[cfg(target_os = "ios")]
+                    if webview.label() == "main" {
+                        let _ = webview.with_webview(|platform| {
+                            native_player::ios::bind_webview(platform.inner());
+                        });
+                    }
                     #[cfg(not(any(
                         target_os = "windows",
+                        target_os = "ios",
                         all(target_os = "linux", not(target_env = "ohos"))
                     )))]
                     let _ = webview;
@@ -1024,6 +1041,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             api::platform::app_boot,
             media_http_origin,
+            native_player::native_player_capabilities,
             native_player::native_player_command,
             native_player::native_player_frame,
             media_flv::media_flv_open,
@@ -1276,6 +1294,7 @@ fn register_ohos_bridge_plugins(app_handle: &tauri::AppHandle) {
     ohos_haptic::register(&ohos_app);
     ohos_media::register(&ohos_app, app_handle.clone());
     ohos_scan::register(&ohos_app);
+    native_player::ohos::register(&ohos_app);
     playback_log::register_ohos_share(&ohos_app);
     // 鸿蒙 MainPage.onBackPress 默认回退 true 会吞掉系统边缘返回手势；
     // 在此桥接至前端 `hg:ohos-back`，并按 `OHOS_BACK_INTERCEPT` 决定是否交回系统退后台。

@@ -42,6 +42,7 @@
 | 2026-12-21 | 混排帖子漏标 `kind: "post"` 与纯图文源伪造视频选集 | 在 `search(kind="video")` 或频道/标签等列表混排图文帖时，点击后按视频 ID 请求 `detail`/`playback` 报错；且同 ID 视频与帖子混排互相覆盖；纯图文源为过校验伪造 `detail.episodes` 与假播放能力，搜索页仍默认先请求视频 | 卡片缺少可选类型标记且默认按视频渲染/跳转与数字 ID 去重；旧包校验强制所有在线源声明视频核心能力 | 混排站向列表或 `search(kind="video")` 返回帖子条目时须加 `kind: "post"`、开启 `capabilities.posts: true` 并导出 `post({ id })`（客户端按 `kind:id` 去重、以帖子卡渲染并直开图文详情，且竖屏 `home()` 自动跳过）；纯图文源只需声明 `search: true` + `posts: true`，无需伪造视频选集或播放能力 | [`methods.md`](methods.md#搜索)、[`scripts/verify-source.mjs`](../../scripts/verify-source.mjs) |
 | 2026-12-22 | 系列组号精度 | 搜索结果的组号与同一作品详情不一致 | 同一标识在列表中为字符串，在详情中为超过安全精度的 JSON 整数 | 对指定标识字段在解析前保留十进制原文，勿在精度丢失后才转字符串；区分系列组号与单季作品 ID | 原始响应与解析值逐位比对 |
 | 2026-12-26 | 会话绑定的播放地址 | 取址返回成功，播放链却报 403 | 清单和分片还依赖同次响应签发的 Cookie | 在播放方法内等待原生会话请求，核对同源、路径和有效期；不手填凭据，不把签名地址当成可长期复用的直链 | [验收清单](checklist.md)、[播放方法](methods.md) |
+| 2026-12-29 | 封面/帖子图加密布尔标记不可靠，CDN 直连实为加密字节 | 列表封面与帖子图在客户端破图/占位；按上游 `coverEncrypted`/`imagesEncrypted=false` 直连取图，返回的却是加密 `application/octet-stream`，不是明文 JPEG/WEBP/PNG | 上游布尔标记与实际存储不一致；站点另提供服务端图片代理接口，由代理路径解密后回传明文图，脚本仅在标记为真时才走代理，标记为假的条目被直连 | 先取 CDN 直连字节判魔数：直连即明文图才直连；若直连为加密字节而站点有图片代理（如 `/image/proxy?path=`），封面与帖子图（含 `cover_fallbacks`）一律走代理，不依赖上游加密布尔标记；代理域名须列入 `mediaOrigins` | `scripts/probe-site.mjs`、`scripts/verify-source.mjs`（coverProbe 魔数校验） |
 
 ## 新教训的追加方式
 

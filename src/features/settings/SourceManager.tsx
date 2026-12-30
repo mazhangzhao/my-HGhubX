@@ -50,7 +50,7 @@ const DEFAULT_CARD_HEIGHT = 92;
 /* ------------------------------------------------------------------ */
 const DEV_MOCK_VERSION = "1.0.0";
 const DEV_MOCK_INSTALLED_AT = 1735660800000;
-const DEV_MOCK_SOURCE_IDS = ["dev-51-duanju", "dev-yishe", "dev-hefeng", "dev-subo", "dev-fanqie"];
+const DEV_MOCK_SOURCE_IDS = ["dev-51-duanju", "dev-yishe", "dev-hefeng", "dev-subo", "dev-fanqie", "dev-mangguo", "dev-aiju", "dev-miju", "dev-xigua", "dev-hanman"];
 
 function devMockCapabilities(lines: boolean): InstalledSourceSummary["capabilities"] {
   return {
@@ -103,6 +103,11 @@ function buildDevMockSnapshot(): SourceStateSnapshot {
     devMockSource("dev-hefeng", "和风影视", false, 4, false),
     devMockSource("dev-subo", "速播短剧", false, 1, false),
     devMockSource("dev-fanqie", "番茄视频", false, 9, true),
+    devMockSource("dev-mangguo", "芒果影视", false, 16, false),
+    devMockSource("dev-aiju", "爱剧短剧", false, 8, true),
+    devMockSource("dev-miju", "蜜桔剧场", false, 3, false),
+    devMockSource("dev-xigua", "西瓜影视", false, 11, false),
+    devMockSource("dev-hanman", "韩漫剧场", false, 6, true),
   ];
   return { activeSourceId: sources[0].id, allowUntrusted: true, sources };
 }
@@ -731,7 +736,13 @@ export default function SourceManager({
     enabled: !managing && !sourceActionsBusy,
     onLiveReorder: (next) => setDragOrderIds(next),
     onCommit: (next) => {
-      commitOrganization(prev => applyVisibleOrder(prev, visibleIds, next));
+      // 启用源按产品要求始终置顶：落库时把冻结启用源固定到手动顺序首位，
+      // 避免被拖到它前面的普通源写进 order 首位，造成落库顺序与显示置顶不一致。
+      const baseId = frozenActiveIdRef.current;
+      const ordered = baseId && next.includes(baseId)
+        ? [baseId, ...next.filter(id => id !== baseId)]
+        : next;
+      commitOrganization(prev => applyVisibleOrder(prev, visibleIds, ordered));
       setDragOrderIds(null);
     },
   });
@@ -1497,50 +1508,8 @@ export default function SourceManager({
                 organization={organization} commit={commitOrganization} onDone={leaveOrganization} />}
         </div>
       )}
-      <div
-        ref={scrollBodyRef}
-        hidden={!!organizationView}
-        className={embedded ? "px-5 py-4 space-y-4" : "flex-1 min-h-0 scroll-y overflow-y-auto p-4 space-y-4"}
-      >
-        <div className={embedded ? "rounded-(--r-md) bg-s2 border border-[var(--ios-edge)] p-4 space-y-3" : "ios-surface rounded-(--r-md) bg-s2 p-3.5 space-y-2.5"}>
-          {subscription ? (
-            <>
-              <SourceGroupPicker value={importSelection} onChange={setImportGroups} disabled={busy || sourceActionsBusy} />
-              {error && <p role="alert" className="text-[12px] text-danger break-words">{error}</p>}
-              <LiveSourceTransferProgress kind="import" active={busy} />
-              <Suspense fallback={<div className="flex justify-center py-6"><Loader className="w-5 h-5" /></div>}>
-                <SubscriptionPicker
-                  preview={subscription}
-                  busy={busy}
-                  onCancel={() => { setSubscription(null); setError(""); }}
-                  onConfirm={confirmSubscription}
-                />
-              </Suspense>
-            </>
-          ) : (
-            <>
-              <div className="src-import-row">
-                <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => fileRef.current?.click()} className="src-import-file">
-                  <IFileText size={18} />
-                  <span>{tr("source.file")}</span>
-                </Button>
-                <Button variant="primary" disabled={busy || sourceActionsBusy} onClick={() => void pasteAndImport()} className="src-import-submit">
-                  {busy ? (
-                    <span className="inline-flex items-center justify-center gap-2">
-                      <SourceTransferSpinner size="sm" tone="on-primary" />
-                      <span>{tr("common.importing")}</span>
-                    </span>
-                  ) : tr("source.pasteAndImport")}
-                </Button>
-                <input ref={fileRef} type="file" accept=".json,.hgsrc,.txt" className="hidden" onChange={(e) => void onFilePick(e.target.files?.[0])} />
-              </div>
-              {error && <p role="alert" className="text-[12px] text-danger break-words">{error}</p>}
-              <LiveSourceTransferProgress kind="import" active={busy} />
-            </>
-          )}
-        </div>
-
-        <div className="space-y-2.5">
+      {!embedded && !organizationView && (
+        <div className="shrink-0 px-4 pt-1 pb-2">
           <div className="px-1 relative flex items-center justify-between gap-2">
             <div className="text-[12px] font-semibold text-dim">
               {tr("i18n.installed")}{installed.length > 0 ? ` (${installed.length})` : ""}
@@ -1595,6 +1564,108 @@ export default function SourceManager({
               </div>
             )}
           </div>
+        </div>
+      )}
+      <div
+        ref={scrollBodyRef}
+        hidden={!!organizationView}
+        className={embedded ? "px-5 py-4 space-y-4" : "flex-1 min-h-0 scroll-y overflow-y-auto pt-0 px-4 pb-4 space-y-4"}
+      >
+        <div className={embedded ? "rounded-(--r-md) bg-s2 border border-[var(--ios-edge)] p-4 space-y-3" : "ios-surface rounded-(--r-md) bg-s2 p-3.5 space-y-2.5"}>
+            {subscription ? (
+              <>
+                <SourceGroupPicker value={importSelection} onChange={setImportGroups} disabled={busy || sourceActionsBusy} />
+                {error && <p role="alert" className="text-[12px] text-danger break-words">{error}</p>}
+                <LiveSourceTransferProgress kind="import" active={busy} />
+                <Suspense fallback={<div className="flex justify-center py-6"><Loader className="w-5 h-5" /></div>}>
+                  <SubscriptionPicker
+                    preview={subscription}
+                    busy={busy}
+                    onCancel={() => { setSubscription(null); setError(""); }}
+                    onConfirm={confirmSubscription}
+                  />
+                </Suspense>
+              </>
+            ) : (
+              <>
+              <div className="src-import-row">
+                <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => fileRef.current?.click()} className="src-import-file">
+                  <IFileText size={18} />
+                  <span>{tr("source.file")}</span>
+                </Button>
+                <Button variant="primary" disabled={busy || sourceActionsBusy} onClick={() => void pasteAndImport()} className="src-import-submit">
+                  {busy ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <SourceTransferSpinner size="sm" tone="on-primary" />
+                      <span>{tr("common.importing")}</span>
+                    </span>
+                  ) : tr("source.pasteAndImport")}
+                </Button>
+                <input ref={fileRef} type="file" accept=".json,.hgsrc,.txt" className="hidden" onChange={(e) => void onFilePick(e.target.files?.[0])} />
+              </div>
+              {error && <p role="alert" className="text-[12px] text-danger break-words">{error}</p>}
+              <LiveSourceTransferProgress kind="import" active={busy} />
+            </>
+          )}
+        </div>
+
+        <div className="space-y-2.5">
+          {embedded && !organizationView && (
+            <div className="px-1 relative flex items-center justify-between gap-2">
+              <div className="text-[12px] font-semibold text-dim">
+                {tr("i18n.installed")}{installed.length > 0 ? ` (${installed.length})` : ""}
+              </div>
+              <div className="src-panel-tools">
+                {installed.length >= 2 && (
+                  <Button variant="ghost" className="src-panel-tool" disabled={sourceActionsBusy}
+                    aria-label={managing ? tr("common.done") : tr("common.batchManage")}
+                    title={managing ? tr("common.done") : tr("common.batchManage")}
+                    onClick={() => (managing ? exitManaging() : setManaging(true))}>
+                    {managing ? <IClose size={16} /> : <IList size={16} />}
+                  </Button>
+                )}
+                {installed.length > 0 && (checks.batch?.phase === "running" || checks.batch?.phase === "stopping"
+                  ? <Button variant="ghost" className="src-panel-tool" disabled={checks.batch.phase === "stopping"}
+                      aria-label={tr("source.stopChecks")} title={tr("source.stopChecks")} onClick={checks.stop}>
+                      <IClose size={16} />
+                    </Button>
+                  : <Button variant="ghost" className="src-panel-tool" disabled={sourceActionsBusy || !!subscription}
+                      aria-label={tr("source.checkAllSources")} title={tr("source.checkAllSources")}
+                      onClick={() => void checks.start(installed, installed, true)}>
+                      <IScan size={16} />
+                    </Button>)}
+                {installed.length > 0 && (
+                  <SourceSelect ref={sourceFilterRef} label={tr("source.filterVideoSources")}
+                    value={activeFilter} onChange={setSourceFilter}
+                    iconOnly icon={<IFilter size={16} />} triggerClassName="src-panel-tool"
+                    groups={filterChoiceGroups} />
+                )}
+                {installed.length > 0 && (
+                  <Button variant="ghost" className="src-panel-tool" aria-haspopup="menu" aria-expanded={panelMenuOpen}
+                    aria-label={tr("common.more")} title={tr("common.more")}
+                    ref={panelMenuTrigger}
+                    onClick={(event) => { panelMenuTrigger.current = event.currentTarget; setPanelMenuOpen((v) => !v); }}>
+                    <IMore size={16} />
+                  </Button>
+                )}
+              </div>
+              {panelMenuOpen && (
+                <div ref={panelMenuRef} role="menu" aria-label={tr("common.more")} className="src-menu src-panel-menu">
+                  <Button role="menuitem" className="src-menu-item"
+                    onClick={() => { closePanelMenu(); setCookieManagerOpen(true); }}>
+                    <span className="src-menu-icon" aria-hidden="true"><IShield size={15} /></span>
+                    <span className="src-menu-label">{tr("source.cookieManagerButton")}</span>
+                    {cookieBySource.size > 0 && <span className="src-menu-hint">{cookieBySource.size}</span>}
+                  </Button>
+                  <Button role="menuitem" className="src-menu-item"
+                    onClick={() => { closePanelMenu(); showOrganizationView({ kind: "groups" }, panelMenuTrigger.current); }}>
+                    <span className="src-menu-icon" aria-hidden="true"><ILayers size={15} /></span>
+                    <span className="src-menu-label">{tr("source.manageGroups")}</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           {checks.batch && <p role="status" className="px-1 text-[13px] text-mut">
             {(checks.batch.phase === "stopped" || checks.batch.phase === "stopping") &&
               <span>{checks.batch.phase === "stopped" ? tr("source.checksStopped") : tr("source.stoppingChecks")}{" · "}</span>}
@@ -1992,7 +2063,7 @@ export default function SourceManager({
   return (
     <>
       {isMobile
-        ? <Sheet open={open && !scanOpen && !lanOpen && !cookieManagerOpen} onClose={closePanel} label={panelTitle} avoidNativeKeyboard>{body}</Sheet>
+        ? <Sheet open={open && !scanOpen && !lanOpen && !cookieManagerOpen} onClose={closePanel} label={panelTitle} avoidNativeKeyboard className="hghubx-src-sheet">{body}</Sheet>
         : <Modal open={open && !scanOpen && !lanOpen && !cookieManagerOpen} onClose={closePanel} label={panelTitle} width={720}>{body}</Modal>}
       {mobileActionSheet}
       {removeConfirmDialog}

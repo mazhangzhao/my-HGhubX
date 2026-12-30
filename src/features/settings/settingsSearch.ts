@@ -1,4 +1,4 @@
-import { getKnownLocaleLabels, N_, tr, type MessageKey } from "../../shared/i18n";
+import { N_, tr, type MessageKey } from "../../shared/i18n";
 import { PLAYBACK_BUTTONS } from "../../shared/model/playbackControls";
 
 export const SETTING_GROUP_TITLES = {
@@ -46,8 +46,6 @@ export type SettingsSearchEnv = {
   hasPictureEnhance: boolean;
   hasAmbientGlow: boolean;
   hasBalanceVolume: boolean;
-  hasUiStyle: boolean;
-  hasDynamicColor: boolean;
   hasAutoPip: boolean;
 };
 
@@ -70,9 +68,6 @@ const BASE_KEYWORDS: Record<SettingGroup, KeywordSpec> = {
       N_("settings.boldTextOff"),
       N_("settings.startupPage"),
       N_("settings.newCategory"),
-      N_("settings.language.title"),
-      N_("i18n.interfaceLanguage"),
-      N_("settings.languagePack"),
     ],
     raw: ["bold", "粗体", "加粗", "字重"],
   },
@@ -188,39 +183,6 @@ function groupHaystack(group: SettingGroup, env: SettingsSearchEnv, summary?: st
     if (env.isMobile) {
       parts.push(tr(N_("settings.hapticFeedback")));
     }
-    if (env.hasUiStyle) {
-      parts.push(
-        tr(N_("settings.uiStyle")),
-        tr(N_("settings.uiStyleMd3")),
-        tr(N_("settings.uiStyleClassic")),
-        "Material 3",
-        "Material Design 3",
-        "MD3",
-        "iOS",
-      );
-    }
-    if (env.hasDynamicColor) {
-      parts.push(
-        tr(N_("settings.dynamicColor")),
-        tr(N_("settings.dynamicColorDesc")),
-        tr(N_("settings.dynamicColorStyle")),
-        tr(N_("settings.dynamicColorSpec")),
-        "Material You",
-        "MD3",
-        "TonalSpot",
-        "Neutral",
-        "Vibrant",
-        "Expressive",
-        "Rainbow",
-        "FruitSalad",
-        "Monochrome",
-        "Fidelity",
-        "Content",
-        "SPEC_2021",
-        "SPEC_2025",
-      );
-    }
-    parts.push(...getKnownLocaleLabels());
   }
   if (group === "playback") {
     if (env.isMobile) {
