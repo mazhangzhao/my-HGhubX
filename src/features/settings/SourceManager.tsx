@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   api, hasBrowsableSourceOrigin, hostOf, isMobile,
   type InstalledSourceSummary, type SourceCookieOverviewItem, type SourceStateSnapshot, type SubscriptionPreview, type SubscriptionSiteInput,
@@ -12,7 +12,7 @@ import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ConfirmDialog, DialogHeader, Modal, Sheet, Toggle } from "../../shared/ui/ui";
 import { primeCachedSourceIcons } from "../../shared/model/sourceIcons";
 import { SourceIconBadge } from "../../shared/ui/SourceIconBadge";
-import { IBack, IBoltF, ICheck, IChevR, IClose, IFileText, IHistory, ILink, ILayers, IList, IMore, IPin, IRefresh, IScan } from "../../shared/ui/icons";
+import { IBack, IBoltF, ICheck, IChevR, IClose, IFileText, IFilter, IHistory, ILink, ILayers, IList, IMore, IPin, IRefresh, IScan } from "../../shared/ui/icons";
 import { formatI18nList, formatNamedError, N_, tr } from "../../shared/i18n";
 import { copyText, pasteText } from "../../shared/lib/clipboard";
 import { registerOverlayBack } from "../../shared/lib/back";
@@ -28,9 +28,11 @@ import { SourceSelect } from "../../shared/ui/SourceSelect";
 import {
   groupIdsOf, EMPTY_ORGANIZATION, filterOrganizedSources, isSourceCheckFailed, organizationEntry,
   readSourceOrganization, sourceDisplayName, SourceOrganizationInputError, updateOrganizationEntry, updateSourceOrganization,
+  applyVisibleOrder,
   type SourceOrganizationUpdate,
 } from "./sourceOrganization";
 import { useSourceChecks } from "./useSourceChecks";
+import { useSourceDragSort } from "./useSourceDragSort";
 import "./source-manager.css";
 
 const LanInterconnect = lazy(() => import("./LanInterconnect"));
@@ -38,6 +40,104 @@ const SiteCookieManagerModal = lazy(() => import("./SiteCookieManagerModal"));
 const SubscriptionPicker = lazy(() => import("./SubscriptionPicker"));
 const TvQrSyncModal = lazy(() => import("./TvQrSyncModal"));
 const RENDER_BATCH_SIZE = 60;
+const SOURCE_SLOT_GAP = 10;
+const DEFAULT_CARD_HEIGHT = 92;
+
+/* ------------------------------------------------------------------ */
+/* Dev-only mock sources: the bundled browser has no backend IPC, so    */
+/* the installed list is empty locally. These samples let the source    */
+/* cards be previewed without a Tauri/APK build. Only active in DEV.   */
+/* ------------------------------------------------------------------ */
+const DEV_MOCK_VERSION = "1.0.0";
+const DEV_MOCK_INSTALLED_AT = 1735660800000;
+const DEV_MOCK_SOURCE_IDS = ["dev-51-duanju", "dev-yishe", "dev-hefeng", "dev-subo", "dev-fanqie"];
+
+function devMockCapabilities(lines: boolean): InstalledSourceSummary["capabilities"] {
+  return {
+    home: true,
+    search: true,
+    catalog: { categories: true, tags: true, rankings: true, authors: false },
+    detail: { episodes: true, related: true, comments: false },
+    playback: { hls: true, mp4: true, subtitles: true },
+    posts: false,
+    account: false,
+    lines,
+  };
+}
+
+function devMockSource(
+  id: string,
+  name: string,
+  active: boolean,
+  channelCount: number,
+  hasLines: boolean,
+): InstalledSourceSummary {
+  return {
+    id,
+    name,
+    version: DEV_MOCK_VERSION,
+    description: "",
+    author: "HGhubX",
+    apiVersion: "1",
+    runtimeKind: "quickjs",
+    origins: ["https://example.com"],
+    capabilities: devMockCapabilities(hasLines),
+    catalog: {
+      channels: Array.from({ length: channelCount }, (_, i) => ({
+        id: `ch-${i + 1}`,
+        label: `频道 ${i + 1}`,
+        kind: "video" as const,
+      })),
+    },
+    updateUrls: [],
+    signature: { status: "self_signed", keyId: "", fingerprint: "" },
+    installedAt: DEV_MOCK_INSTALLED_AT,
+    active,
+  };
+}
+
+function buildDevMockSnapshot(): SourceStateSnapshot {
+  const sources: InstalledSourceSummary[] = [
+    devMockSource("dev-51-duanju", "51短剧", true, 7, true),
+    devMockSource("dev-yishe", "夜社视频", false, 12, false),
+    devMockSource("dev-hefeng", "和风影视", false, 4, false),
+    devMockSource("dev-subo", "速播短剧", false, 1, false),
+    devMockSource("dev-fanqie", "番茄视频", false, 9, true),
+  ];
+  return { activeSourceId: sources[0].id, allowUntrusted: true, sources };
+}
+
+function seedDevMockChecks(): void {
+  if (typeof localStorage === "undefined") return;
+  const key = STORAGE_KEYS.sourceChecks;
+  let value: { version: number; results: Record<string, unknown> } = { version: 1, results: {} };
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) value = JSON.parse(raw) || value;
+  } catch { /* keep default */ }
+  const results = (value.results ??= {});
+  // 清掉上一轮 dev mock 留下的检测残留，避免无后端时的失败记录串到新样本。
+  for (const key of Object.keys(results)) {
+    if (key.startsWith("dev-")) delete results[key];
+  }
+  const stamp = Date.now();
+  const add = (id: string, result: "failed" | "unreachable") => {
+    results[id] = {
+      version: DEV_MOCK_VERSION,
+      installedAt: DEV_MOCK_INSTALLED_AT,
+      checkedAt: stamp,
+      result,
+      ms: 120,
+      itemCount: 0,
+      reason: "dev mock",
+    };
+  };
+  add("dev-yishe", "failed");
+  add("dev-fanqie", "unreachable");
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
+}
+
+if (import.meta.env.DEV) seedDevMockChecks();
 
 const SourceBatchRow = memo(function SourceBatchRow({
   src,
@@ -66,6 +166,133 @@ const SourceBatchRow = memo(function SourceBatchRow({
         </div>
       </div>
     </label>
+  );
+});
+
+const SourceCard = memo(function SourceCard({
+  src,
+  entry,
+  displayName,
+  groupNames,
+  channelCount,
+  menuOpen,
+  sharing,
+  checkFailed,
+  lineError,
+  lineBase,
+  lineLoaded,
+  autoLineOn,
+  sourceActionsBusy,
+  onToggleActive,
+  onOpenMenu,
+  onOpenLines,
+  onToggleAutoLine,
+  dragHandlers,
+  isDragging,
+  consumeSuppressClick,
+}: {
+  src: InstalledSourceSummary;
+  entry: ReturnType<typeof organizationEntry>;
+  displayName: string;
+  groupNames: { id: string; name: string }[];
+  channelCount: number;
+  menuOpen: boolean;
+  sharing: boolean;
+  checkFailed: boolean;
+  lineError: string;
+  lineBase: string;
+  lineLoaded: boolean;
+  autoLineOn: boolean;
+  sourceActionsBusy: boolean;
+  onToggleActive: (on: boolean) => void;
+  onOpenMenu: (id: string, el: HTMLElement, edge: "first" | "last") => void;
+  onOpenLines?: () => void;
+  onToggleAutoLine?: (on: boolean) => void;
+  dragHandlers: {
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
+    onContextMenu: (e: ReactMouseEvent<HTMLElement>) => void;
+  };
+  isDragging: boolean;
+  consumeSuppressClick: () => boolean;
+}) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const openMenu = () => {
+    if (consumeSuppressClick()) return;
+    if (sourceActionsBusy) return;
+    if (rootRef.current) onOpenMenu(src.id, rootRef.current, "first");
+  };
+  const showLines = Boolean(src.active && src.capabilities?.lines && onOpenLines);
+  return (
+    <Surface
+      ref={rootRef}
+      data-id={src.id}
+      {...dragHandlers}
+      className={`src-card ${src.active ? "is-active" : ""} ${checkFailed ? "is-check-failed" : ""} ${menuOpen ? "is-menu-open" : ""} ${isDragging ? "is-dragging" : ""}`}
+      title={tr("source.moreActions")}
+    >
+      <div className="src-card-head">
+        <div className="src-card-tap" role="button" tabIndex={0} onClick={openMenu} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMenu(); } }}>
+          <SourceIconBadge source={src} displayName={displayName} active={src.active} className="src-card-icon" />
+          <div className="src-card-id">
+            <div className="src-card-title-row">
+              <span className="src-card-name" title={entry.alias ? src.name : undefined}>{displayName}</span>
+              {channelCount > 0 && <span className="src-card-count">({channelCount})</span>}
+              {entry.archived && (
+                <span className="src-badge bg-s3 text-mut">{tr("source.archived")}</span>
+              )}
+              {isDemoOfflineSource(src) && (
+                <span className="src-badge src-badge-demo">{tr("common.demo")}</span>
+              )}
+              {groupNames.map(group => <span className="src-badge src-badge-group max-w-full" key={group.id}><span className="truncate">{group.name}</span></span>)}
+            </div>
+            {entry.alias && entry.alias !== src.name && (
+              <div className="text-[11.5px] text-mut truncate mt-0.5">{src.name}</div>
+            )}
+          </div>
+        </div>
+
+        <div className="src-card-actions">
+          <Toggle
+            desktop
+            label={src.active ? tr("common.disable") : tr("common.enable")}
+            on={src.active}
+            disabled={sourceActionsBusy}
+            onChange={onToggleActive}
+          />
+          {sharing && <SourceTransferSpinner size="sm" />}
+        </div>
+      </div>
+
+      <LiveSourceTransferProgress kind="export" active={sharing} />
+
+      {entry.note && <p className="src-card-note">{entry.note}</p>}
+
+      {showLines && (
+        <div className="src-card-lines">
+          <Button
+            type="button"
+            onClick={onOpenLines}
+            className="src-card-line-btn pressable"
+          >
+            <span className="src-card-line-icon" aria-hidden="true"><IBoltF size={14} /></span>
+            <span className="src-card-line-main">
+              <span className="src-card-line-label">{tr("settings.playbackLine")}</span>
+              <span className="src-card-line-host">{lineError || (lineBase ? hostOf(lineBase) : lineLoaded ? tr("common.notSet") : tr("network.loading"))}</span>
+            </span>
+            <IChevR size={14} className="text-mut shrink-0" />
+          </Button>
+          {onToggleAutoLine && (
+            <div className="src-card-auto-line">
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-medium text-on">{tr("settings.autoLineSelection")}</div>
+                <div className="text-[11.5px] text-mut">{tr("settings.probeAlternativeLinesWhenDefaultIs")}</div>
+              </div>
+              <Toggle desktop label={tr("settings.autoLineSelection")} on={autoLineOn} onChange={onToggleAutoLine} />
+            </div>
+          )}
+        </div>
+      )}
+    </Surface>
   );
 });
 
@@ -103,13 +330,14 @@ function IShield({ size = 15 }: { size?: number }) {
 
 type OpenSourceMenu = {
   id: string;
-  trigger: HTMLButtonElement;
+  trigger: HTMLElement;
   focusEdge: "first" | "last";
 };
 
 type MenuPosition = {
   top: number;
   right: number;
+  width: number;
   maxHeight: number;
   above: boolean;
 };
@@ -175,7 +403,10 @@ export default function SourceManager({
   const [organization, setOrganization] = useState(EMPTY_ORGANIZATION);
   const [organizationError, setOrganizationError] = useState("");
   const [organizationView, setOrganizationView] = useState<OrganizationView | null>(null);
-  const organizationTrigger = useRef<HTMLButtonElement | null>(null);
+  const [dragOrderIds, setDragOrderIds] = useState<readonly string[] | null>(null);
+  const [cardHeights, setCardHeights] = useState<Record<string, number>>({});
+  const heightObserversRef = useRef<Map<string, ResizeObserver>>(new Map());
+  const organizationTrigger = useRef<HTMLElement | null>(null);
   const organizationTitle = useRef<HTMLDivElement>(null);
   const sourceFilterRef = useRef<HTMLButtonElement>(null);
   const [managing, setManaging] = useState(false);
@@ -200,6 +431,8 @@ export default function SourceManager({
   const checks = useSourceChecks(open);
   const [visibleLimit, setVisibleLimit] = useState(RENDER_BATCH_SIZE);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  // 弹框打开那一刻的启用源 id；冻结整个弹框生命周期，弹框内切换开关不触发重排，关闭重开才刷新。
+  const frozenActiveIdRef = useRef<string | null>(null);
   const sourceActionsBusy = !!actionId || busy || checks.busy;
   const installed = state?.sources ?? [];
 
@@ -220,9 +453,20 @@ export default function SourceManager({
     try {
       const next = await api.sourceState();
       setState(prev => mergeSourceCatalogSnapshot(prev, next));
+      if (openRef.current && frozenActiveIdRef.current === null) {
+        frozenActiveIdRef.current = next?.activeSourceId ?? null;
+      }
       if (showError) setError("");
       return next;
     } catch (e) {
+      if (import.meta.env.DEV) {
+        const mock = buildDevMockSnapshot();
+        setState(mock);
+        if (openRef.current && frozenActiveIdRef.current === null) {
+          frozenActiveIdRef.current = mock.activeSourceId;
+        }
+        return mock;
+      }
       if (showError) setError(e instanceof Error ? e.message : String(e || tr("common.loadFailed")));
       return null;
     }
@@ -240,9 +484,12 @@ export default function SourceManager({
 
   useEffect(() => {
     if (open) {
+      frozenActiveIdRef.current = null;
       void load();
       void loadCookieOverview();
     } else {
+      checks.stop();
+      checks.clear();
       setScanOpen(false);
       setImportGroups(null);
       setLanOpen(false);
@@ -328,7 +575,7 @@ export default function SourceManager({
     }
   };
 
-  const showOrganizationView = (view: OrganizationView, trigger: HTMLButtonElement | null) => {
+  const showOrganizationView = (view: OrganizationView, trigger: HTMLElement | null) => {
     organizationTrigger.current = trigger;
     setOrganizationView(view);
   };
@@ -347,6 +594,24 @@ export default function SourceManager({
     || (sourceFilter === "multi" && organization.groups.length < 2) ? "all" : sourceFilter;
   const validFilterIds = useMemo(() => filterGroups.ids.filter(id => organization.groups.some(g => g.id === id)),
     [filterGroups, organization.groups]);
+  const filterChoiceGroups = useMemo(() => [
+    { options: [
+      { value: "all", label: tr("common.all") },
+      { value: "pinned", label: tr("source.pinned") },
+      { value: "ungrouped", label: tr("settings.ungrouped") },
+      { value: "archived", label: tr("source.archived") },
+    ] },
+    { label: tr("source.checkStatus"), options: [
+      { value: "check-failed", label: tr("source.checkFailed") },
+      { value: "check-passed", label: tr("settings.checkPassed") },
+    ] },
+    ...(organization.groups.length ? [{ label: tr("source.customGroups"),
+      options: [
+        ...(organization.groups.length > 1 ? [{ value: "multi", label: tr("source.groupsFilter") }] : []),
+        ...organization.groups.map(group => ({ value: group.id, label: group.name })),
+      ],
+    }] : []),
+  ], [organization.groups]);
 
   useEffect(() => {
     if (open && state?.sources?.length) primeCachedSourceIcons(state.sources);
@@ -447,10 +712,29 @@ export default function SourceManager({
   const visibleSources = useMemo(() => {
     const multi = activeFilter === "multi";
     const rows = filterOrganizedSources(state?.sources ?? [], organization, multi ? "all" : activeFilter, sourceQuery, checks.resultFor);
-    if (!multi || !validFilterIds.length) return rows;
-    const selected = new Set(validFilterIds);
-    return rows.filter(source => groupIdsOf(organizationEntry(organization, source.id)).some(id => selected.has(id)));
+    const filtered = multi && validFilterIds.length
+      ? rows.filter(source => groupIdsOf(organizationEntry(organization, source.id)).some(id => validFilterIds.includes(id)))
+      : rows;
+    // 仅按打开弹框时冻结的启用源置顶；弹框内切换开关不重排，关闭重开后再按最新启用源排序。
+    const baseId = frozenActiveIdRef.current;
+    return [...filtered].sort((a, b) => Number(b.id === baseId) - Number(a.id === baseId));
   }, [state?.sources, organization, activeFilter, sourceQuery, checks.resultFor, validFilterIds]);
+  const visibleIds = useMemo(() => visibleSources.map(s => s.id), [visibleSources]);
+  const orderedSources = useMemo(() => {
+    if (!dragOrderIds) return visibleSources;
+    const byId = new Map(visibleSources.map(s => [s.id, s]));
+    return dragOrderIds.map(id => byId.get(id)).filter((s): s is InstalledSourceSummary => Boolean(s));
+  }, [visibleSources, dragOrderIds]);
+  const dragSort = useSourceDragSort({
+    items: dragOrderIds ?? visibleIds,
+    getGeometry: () => slotLayout.slots,
+    enabled: !managing && !sourceActionsBusy,
+    onLiveReorder: (next) => setDragOrderIds(next),
+    onCommit: (next) => {
+      commitOrganization(prev => applyVisibleOrder(prev, visibleIds, next));
+      setDragOrderIds(null);
+    },
+  });
   const failedSources = useMemo(
     () => installed.filter((src) => isSourceCheckFailed(checks.resultFor(src))),
     [installed, checks.resultFor],
@@ -526,6 +810,14 @@ export default function SourceManager({
       notifySourceChanged(next);
       toast(id ? tr("settings.enabled", name || id) : tr("source.disabled"), "ok");
     } catch (e) {
+      if (import.meta.env.DEV) {
+        setState(prev => {
+          if (!prev) return prev;
+          const sources = prev.sources.map(s => ({ ...s, active: id !== null && s.id === id }));
+          return { ...prev, activeSourceId: id, sources };
+        });
+        return;
+      }
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setActionId("");
@@ -581,7 +873,7 @@ export default function SourceManager({
     ids: string[],
     label: string,
     key: string,
-    trigger?: HTMLButtonElement,
+    trigger?: HTMLElement,
     exitBatchAfter = false,
   ) => {
     if (!ids.length || sourceActionsBusy) return;
@@ -674,10 +966,54 @@ export default function SourceManager({
   }, [activeFilter, sourceQuery, managing, open, filterGroups]);
 
   const renderedSources = useMemo(
-    () => (visibleSources.length > visibleLimit ? visibleSources.slice(0, visibleLimit) : visibleSources),
-    [visibleSources, visibleLimit],
+    () => (orderedSources.length > visibleLimit ? orderedSources.slice(0, visibleLimit) : orderedSources),
+    [orderedSources, visibleLimit],
   );
   const hasMoreSources = visibleSources.length > visibleLimit;
+
+  // Positional layout: each card sits in an absolute slot whose top is the
+  // accumulated height above it. When the order changes, the slot `top` moves
+  // and glides via the CSS transition — no per-frame FLIP offset needed.
+  const slotLayout = useMemo(() => {
+    const slots: Record<string, { top: number; height: number }> = {};
+    let acc = 0;
+    for (const src of renderedSources) {
+      const h = cardHeights[src.id] ?? DEFAULT_CARD_HEIGHT;
+      slots[src.id] = { top: acc, height: h };
+      acc += h + SOURCE_SLOT_GAP;
+    }
+    return { slots, totalHeight: Math.max(0, acc - SOURCE_SLOT_GAP) };
+  }, [renderedSources, cardHeights]);
+
+  const measureSourceSlot = useCallback((id: string) => (el: HTMLElement | null) => {
+    const observers = heightObserversRef.current;
+    const existing = observers.get(id);
+    if (!el) {
+      existing?.disconnect();
+      observers.delete(id);
+      return;
+    }
+    const apply = () => {
+      const h = el.offsetHeight;
+      setCardHeights(prev => (prev[id] === h ? prev : { ...prev, [id]: h }));
+    };
+    if (typeof ResizeObserver === "undefined") {
+      apply();
+      return;
+    }
+    if (existing) {
+      existing.disconnect();
+    }
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    observers.set(id, ro);
+    apply();
+  }, []);
+
+  useEffect(() => () => {
+    heightObserversRef.current.forEach(ro => ro.disconnect());
+    heightObserversRef.current.clear();
+  }, []);
 
   useEffect(() => {
     if (!open || !hasMoreSources) return undefined;
@@ -799,10 +1135,11 @@ export default function SourceManager({
       const minTop = Math.max(margin, boundsTop - panelRect.top + margin);
       const maxTop = Math.max(minTop, boundsBottom - panelRect.top - effectiveHeight - margin);
       const top = Math.max(minTop, Math.min(rawTop, maxTop));
+      const cardWidth = triggerRect.width;
       const rawRight = panelRect.right - triggerRect.right;
-      const maxRight = Math.max(margin, panelRect.width - menu.offsetWidth - margin);
+      const maxRight = Math.max(margin, panelRect.width - cardWidth - margin);
       const right = Math.max(margin, Math.min(rawRight, maxRight));
-      setMenuPos({ top: Math.round(top), right: Math.round(right), maxHeight, above: placeAbove });
+      setMenuPos({ top: Math.round(top), right: Math.round(right), width: Math.round(cardWidth), maxHeight, above: placeAbove });
     };
 
     place();
@@ -904,7 +1241,7 @@ export default function SourceManager({
     items[next]?.focus();
   };
 
-  const toggleSourceMenu = (id: string, trigger: HTMLButtonElement, focusEdge: "first" | "last" = "first") => {
+  const toggleSourceMenu = (id: string, trigger: HTMLElement, focusEdge: "first" | "last" = "first") => {
     if (openMenu?.id === id) {
       closeMenu(false);
       return;
@@ -913,8 +1250,6 @@ export default function SourceManager({
     setOpenMenu({ id, trigger, focusEdge });
   };
 
-  const showFilterSelect = organization.groups.length > 0
-    || (Boolean(state?.sources.length) && (Boolean(sourceQuery.trim()) || activeFilter !== "all" || [...organization.entries.values()].some((entry) => entry.archived)));
   const panelTitle = organizationView?.kind === "groups" ? tr("source.manageGroups") : organizationView?.name ?? tr("nav.sources");
   const closeHeaderPanel = organizationView ? leaveOrganization : onClose;
   const closePanel = !isMobile && openMenu && activeMenuSource ? () => closeMenu(true) : closeHeaderPanel;
@@ -1083,7 +1418,7 @@ export default function SourceManager({
     <div
       ref={panelRootRef}
       data-sheet-body={embedded ? undefined : ""}
-      className={embedded ? "src-panel-root flex flex-col min-h-0" : `src-panel-root flex flex-col min-h-0 ${isMobile ? "max-h-full" : "max-h-[82dvh]"}`}
+      className={embedded ? `src-panel-root flex flex-col min-h-0 ${dragSort.draggingId ? "is-source-dragging" : ""}` : `src-panel-root flex flex-col min-h-0 ${isMobile ? "max-h-full" : "max-h-[82dvh]"} ${dragSort.draggingId ? "is-source-dragging" : ""}`}
     >
       {!embedded ? (
         <div ref={organizationTitle} tabIndex={-1} className="shrink-0 outline-none">
@@ -1185,21 +1520,10 @@ export default function SourceManager({
           ) : (
             <>
               <div className="src-import-row">
-                <TextArea
-                  aria-label={tr("common.importSource")}
-                  placeholder={tr("source.importPlaceholder")}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  rows={1}
-                  className={`src-import-input w-full rounded-(--r-sm) bg-s3 ${isMobile ? "text-[16px]" : "text-[12px]"} text-on font-mono resize-none`}
-                />
                 <Button variant="secondary" disabled={sourceActionsBusy} onClick={() => fileRef.current?.click()} className="src-import-file">
                   <IFileText size={18} />
                   <span>{tr("source.file")}</span>
                 </Button>
-                <input ref={fileRef} type="file" accept=".json,.hgsrc,.txt" className="hidden" onChange={(e) => void onFilePick(e.target.files?.[0])} />
-              </div>
-              <div className="src-import-side">
                 <Button variant="primary" disabled={busy || sourceActionsBusy} onClick={() => void pasteAndImport()} className="src-import-submit">
                   {busy ? (
                     <span className="inline-flex items-center justify-center gap-2">
@@ -1208,6 +1532,7 @@ export default function SourceManager({
                     </span>
                   ) : tr("source.pasteAndImport")}
                 </Button>
+                <input ref={fileRef} type="file" accept=".json,.hgsrc,.txt" className="hidden" onChange={(e) => void onFilePick(e.target.files?.[0])} />
               </div>
               {error && <p role="alert" className="text-[12px] text-danger break-words">{error}</p>}
               <LiveSourceTransferProgress kind="import" active={busy} />
@@ -1240,6 +1565,12 @@ export default function SourceManager({
                     <IScan size={16} />
                   </Button>)}
               {installed.length > 0 && (
+                <SourceSelect ref={sourceFilterRef} label={tr("source.filterVideoSources")}
+                  value={activeFilter} onChange={setSourceFilter}
+                  iconOnly icon={<IFilter size={16} />} triggerClassName="src-panel-tool"
+                  groups={filterChoiceGroups} />
+              )}
+              {installed.length > 0 && (
                 <Button variant="ghost" className="src-panel-tool" aria-haspopup="menu" aria-expanded={panelMenuOpen}
                   aria-label={tr("common.more")} title={tr("common.more")}
                   ref={panelMenuTrigger}
@@ -1270,18 +1601,6 @@ export default function SourceManager({
             {tr("source.checkedPassedNotPassed", checks.batch.done, checks.batch.total,
               checks.batch.passed, checks.batch.done - checks.batch.passed)}
           </p>}
-          {!managing && !checks.busy && !subscription && installed.length >= 2 && failedSources.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="danger"
-                disabled={sourceActionsBusy}
-                onClick={manageFailedSources}
-                className={`${SOURCE_ACTION} px-3`}
-              >
-                {tr("source.cleanUpFailed", failedSources.length)}
-              </Button>
-            </div>
-          )}
           {checks.storageError && <p role="alert" className="px-1 text-[13px] text-danger">
             {tr("source.recentCheckResultsAreKeptFor")}
           </p>}
@@ -1293,29 +1612,6 @@ export default function SourceManager({
               ariaLabel={tr("source.searchInstalledSources")}
               clearLabel={tr("common.clearSearch")}
             />
-          )}
-          {showFilterSelect && (
-            <div className="flex items-center flex-wrap gap-2">
-              <SourceSelect ref={sourceFilterRef} label={tr("source.filterVideoSources")}
-                value={activeFilter} onChange={setSourceFilter} className="flex-1" groups={[
-                  { options: [
-                    { value: "all", label: tr("common.all") },
-                    { value: "pinned", label: tr("source.pinned") },
-                    { value: "ungrouped", label: tr("settings.ungrouped") },
-                    { value: "archived", label: tr("source.archived") },
-                  ] },
-                  { label: tr("source.checkStatus"), options: [
-                    { value: "check-failed", label: tr("source.checkFailed") },
-                    { value: "check-passed", label: tr("settings.checkPassed") },
-                  ] },
-                  ...(organization.groups.length ? [{ label: tr("source.customGroups"),
-                    options: [
-                      ...(organization.groups.length > 1 ? [{ value: "multi", label: tr("source.groupsFilter") }] : []),
-                      ...organization.groups.map(group => ({ value: group.id, label: group.name })),
-                    ],
-                  }] : []),
-                ]} />
-            </div>
           )}
           {activeFilter === "multi" && <SourceGroupPicker inline allowCreate={false} value={{ ids: validFilterIds, name: "" }}
             onChange={setFilterGroups} />}
@@ -1467,14 +1763,21 @@ export default function SourceManager({
             <Surface className="rounded-(--r-md) bg-s2 p-4 text-center text-[12px] text-mut">
               {tr("settings.noMatchingSourcesFound")}
             </Surface>
-          ) : renderedSources.map((src) => {
+          ) : (
+            <div
+              ref={dragSort.containerRef}
+              className={`relative ${managing ? "space-y-2.5" : ""}`}
+              style={managing ? undefined : { height: slotLayout.totalHeight }}
+            >
+              {renderedSources.map((src) => {
             const checked = selectedIds.has(src.id);
             const entry = organizationEntry(organization, src.id);
             const displayName = sourceDisplayName(src, organization);
             const groupNames = organization.groups.filter(group => groupIdsOf(entry).includes(group.id));
             const channelCount = src.catalog?.channels?.length ?? 0;
             const menuOpen = activeMenuSource?.id === src.id;
-            const cardBusy = actionId === `upd:${src.id}` || actionId === `rb:${src.id}` || actionId === `share:${src.id}` || actionId === `rm:${src.id}`;
+            const sharing = actionId === `share:${src.id}`;
+            const checkFailed = isSourceCheckFailed(checks.resultFor(src));
             if (managing) {
               return (
                 <SourceBatchRow
@@ -1487,105 +1790,46 @@ export default function SourceManager({
                 />
               );
             }
+            const slot = slotLayout.slots[src.id];
+            const draggingThis = dragSort.draggingId === src.id;
             return (
-              <Surface
+              <div
                 key={src.id}
-                className={`src-card ${src.active ? "is-active" : ""} ${menuOpen ? "is-menu-open" : ""}`}
+                ref={measureSourceSlot(src.id)}
+                className={`src-card-slot${draggingThis ? " is-dragging-slot" : ""}`}
+                style={{ transform: `translateY(${slot?.top ?? 0}px)` }}
               >
-                <div className="src-card-head">
-                  <SourceIconBadge source={src} displayName={displayName} active={src.active} className="src-card-icon" />
-                  <div className="src-card-id">
-                    <div className="src-card-title-row">
-                      <span className="src-card-name" title={entry.alias ? src.name : undefined}>{displayName}</span>
-                      {channelCount > 0 && <span className="src-card-count">({channelCount})</span>}
-                      {entry.archived && (
-                        <span className="src-badge bg-s3 text-mut">{tr("source.archived")}</span>
-                      )}
-                      {isDemoOfflineSource(src) && (
-                        <span className="src-badge src-badge-demo">{tr("common.demo")}</span>
-                      )}
-                      {(() => {
-                        const cookieInfo = cookieBySource.get(src.id);
-                        const count = cookieInfo?.status.cookieCount ?? 0;
-                        if (count <= 0) return null;
-                        return (
-                          <button
-                            type="button"
-                            onClick={(event) => showOrganizationView({ kind: "siteAccess", id: src.id, name: displayName }, event.currentTarget)}
-                            aria-label={`${tr("source.siteAccess")} · ${tr("source.cookieCountCompact", count)}`}
-                            className="src-badge bg-primary/12 text-primary hover:bg-primary/20 cursor-pointer border-0 pressable"
-                          >
-                            <IShield size={10} /> {tr("source.cookieCountCompact", count)}
-                          </button>
-                        );
-                      })()}
-                      {groupNames.map(group => <span className="src-badge src-badge-group max-w-full" key={group.id}><span className="truncate">{group.name}</span></span>)}
-                    </div>
-                    {entry.alias && entry.alias !== src.name && (
-                      <div className="text-[11.5px] text-mut truncate mt-0.5">{src.name}</div>
-                    )}
-                  </div>
-
-                  <div className="src-card-actions">
-                    <Button
-                      variant="ghost"
-                      aria-label={tr("source.moreActions")}
-                      title={tr("source.moreActions")}
-                      aria-haspopup="menu"
-                      aria-expanded={menuOpen}
-                      aria-controls={menuOpen ? menuId : undefined}
-                      aria-busy={cardBusy || undefined}
-                      data-source-menu-trigger={src.id}
-                      onClick={(event) => toggleSourceMenu(src.id, event.currentTarget, "first")}
-                      onKeyDown={(event) => {
-                        if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
-                        if (event.key === "ArrowDown") {
-                          event.preventDefault();
-                          if (!menuOpen) toggleSourceMenu(src.id, event.currentTarget, "first");
-                        } else if (event.key === "ArrowUp") {
-                          event.preventDefault();
-                          if (!menuOpen) toggleSourceMenu(src.id, event.currentTarget, "last");
-                        }
-                      }}
-                      className="src-card-more"
-                    >
-                      {actionId === `share:${src.id}` ? <SourceTransferSpinner size="sm" /> : <IMore size={16} />}
-                    </Button>
-                  </div>
-                </div>
-
-                <LiveSourceTransferProgress kind="export" active={actionId === `share:${src.id}`} />
-
-                {entry.note && <p className="src-card-note">{entry.note}</p>}
-
-                {src.active && src.capabilities?.lines && onOpenLines && (
-                  <div className="src-card-lines">
-                    <Button
-                      type="button"
-                      onClick={onOpenLines}
-                      className="src-card-line-btn pressable"
-                    >
-                      <span className="src-card-line-icon" aria-hidden="true"><IBoltF size={14} /></span>
-                      <span className="src-card-line-main">
-                        <span className="src-card-line-label">{tr("settings.playbackLine")}</span>
-                        <span className="src-card-line-host">{lineError || (lineBase ? hostOf(lineBase) : lineLoaded ? tr("common.notSet") : tr("network.loading"))}</span>
-                      </span>
-                      <IChevR size={14} className="text-mut shrink-0" />
-                    </Button>
-                    {onToggleAutoLine && (
-                      <div className="src-card-auto-line">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[13px] font-medium text-on">{tr("settings.autoLineSelection")}</div>
-                          <div className="text-[11.5px] text-mut">{tr("settings.probeAlternativeLinesWhenDefaultIs")}</div>
-                        </div>
-                        <Toggle desktop label={tr("settings.autoLineSelection")} on={autoLineOn} onChange={onToggleAutoLine} />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </Surface>
+                <SourceCard
+                  src={src}
+                  entry={entry}
+                  displayName={displayName}
+                  groupNames={groupNames}
+                  channelCount={channelCount}
+                  menuOpen={menuOpen}
+                  sharing={sharing}
+                  checkFailed={checkFailed}
+                  lineError={lineError}
+                  lineBase={lineBase}
+                  lineLoaded={lineLoaded}
+                  autoLineOn={autoLineOn}
+                  sourceActionsBusy={sourceActionsBusy}
+                  onToggleActive={(on) => {
+                    if (on) void activate(src.id, sourceDisplayName(src, organization));
+                    else void activate(null);
+                  }}
+                  onOpenMenu={(id, el, edge) => toggleSourceMenu(id, el, edge)}
+                  onOpenLines={onOpenLines}
+                  onToggleAutoLine={onToggleAutoLine}
+                  dragHandlers={dragSort.bindCard(src.id)}
+                  isDragging={dragSort.draggingId === src.id}
+                  consumeSuppressClick={dragSort.consumeSuppressClick}
+                />
+              </div>
             );
-          })}
+              })}
+            </div>
+          )}
+        </div>
           {hasMoreSources && (
             <div ref={loadMoreRef} className="flex justify-center pt-1">
               <Button
@@ -1597,7 +1841,6 @@ export default function SourceManager({
               </Button>
             </div>
           )}
-        </div>
       </div>
       {!isMobile && openMenu && activeMenuSource && activeMenuEntry && (
         <div
@@ -1608,7 +1851,7 @@ export default function SourceManager({
           aria-label={tr("source.moreActions")}
           className={`src-menu ${menuPos?.above ? "is-above" : ""}`}
           style={menuPos
-            ? { top: menuPos.top, right: menuPos.right, maxHeight: menuPos.maxHeight }
+            ? { top: menuPos.top, right: menuPos.right, width: menuPos.width, maxHeight: menuPos.maxHeight }
             : { top: 0, right: 10, opacity: 0 }}
           onKeyDown={onMenuKeyDown}
         >

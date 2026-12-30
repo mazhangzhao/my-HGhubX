@@ -135,6 +135,9 @@ export function useLongPress({
     event.preventDefault();
     if (!allowContextMenu) return;
     event.stopPropagation();
+    // 移动端长按会先由指针定时器触发 onLongPress，随后浏览器再派发 contextmenu；
+    // 此处若已触发过长按，只拦截默认行为，避免重复执行（桌面右键 firedRef 为 false，不受影响）。
+    if (firedRef.current) return;
     cancel();
     firedRef.current = false;
     suppressClickRef.current = false;

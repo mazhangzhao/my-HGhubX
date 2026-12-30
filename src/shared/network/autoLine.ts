@@ -15,7 +15,7 @@ const VISIBLE_CHECK_COOLDOWN_MS = 5_000;
 let enabledOverride: boolean | null = null;
 
 export const autoLineEnabled = (): boolean => {
-  return enabledOverride ?? readStorage(STORAGE_KEYS.autoLine) !== "off";
+  return enabledOverride ?? readStorage(STORAGE_KEYS.autoLine) === "on";
 };
 
 let started = false;

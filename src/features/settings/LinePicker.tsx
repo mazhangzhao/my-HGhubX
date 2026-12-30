@@ -249,23 +249,7 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
             }}
           />
         </Surface>
-        <GroupHead title={tr("network.customMirror")} hint={tr("network.savedUsingManualLineSelection")} />
-        <Surface className="rounded-(--r-md) bg-s2 px-3.5 py-3">
-          <form noValidate onSubmit={event => { event.preventDefault(); saveCustom(); }}>
-            <label htmlFor="custom-line-address" className="block text-[14px] text-on mb-2">{tr("network.mirrorUrl")}</label>
-            <Input id="custom-line-address" aria-label={tr("network.mirrorUrl")} value={custom} disabled={busyAll}
-              className={`min-h-12 w-full min-w-0 ${isMobile ? "text-[16px]" : "text-[14px]"}`} type="url" inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck={false}
-              placeholder="https://mirror.example.com" aria-invalid={!!customError}
-              aria-describedby={`custom-line-hint${customError ? " custom-line-error" : ""}`}
-              onChange={event => { setCustom(event.target.value); setCustomError(""); }} />
-            <p id="custom-line-hint" className="text-[12px] text-mut leading-relaxed mt-2">{tr("network.enterATrustedHttpsOriginSign")}</p>
-            {customError && <p id="custom-line-error" role="alert" className="text-[13px] text-danger break-words mt-2">{customError}</p>}
-            <div className="flex gap-2 mt-3">
-              <Button variant="secondary" disabled={busyAll} onClick={() => { void applyLine("reset", api.lineReset); }} className="min-h-12 px-3 flex-1">{switching === "reset" ? tr("network.restoring") : tr("network.restoreDefault")}</Button>
-              <Button variant="primary" disabled={busyAll} type="submit" className="min-h-12 px-3 flex-1">{switching === "custom" ? tr("common.saving") : tr("network.saveMirror")}</Button>
-            </div>
-          </form>
-        </Surface>
+        {/* 自定义镜像入口已隐藏：不再提供手动填写镜像地址与恢复默认线路 */}
         <GroupHead
           title={tr("network.fixedLines")}
           hint={tr("network.proxyNonCnNetworkRequired")}

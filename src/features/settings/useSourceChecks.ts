@@ -174,5 +174,12 @@ export function useSourceChecks(open: boolean) {
 
   const resultFor = (source: InstalledSourceSummary) => sourceCheckFor(checks, source);
 
-  return { start, stop, busy, batch, checkingIds, resultFor, storageError };
+  // 清空本次检测结果（内存 + 本地缓存），用于关闭弹框时复位卡片背景。
+  const clear = () => {
+    results.current = new Map();
+    setChecks(new Map());
+    try { localStorage.removeItem(STORAGE_KEYS.sourceChecks); } catch { /* ignore */ }
+  };
+
+  return { start, stop, busy, batch, checkingIds, resultFor, storageError, clear };
 }

@@ -481,7 +481,7 @@ export function applyIncomingSourceOrganization(
         });
         changed = true;
       }
-      return changed ? { groups, entries } : state;
+      return changed ? { ...state, groups, entries } : state;
     });
     return changed;
   } catch {

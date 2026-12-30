@@ -1980,6 +1980,9 @@ html:not(.theme-md3) .ios-settings-frame[data-clustered="true"][data-open="true"
 html.theme-light:not(.theme-md3) .ios-settings-frame[data-clustered="true"][data-open="true"] > .ios-settings-panel {
   background:rgb(18 24 38 / .024);
 }
+html:not(.theme-md3) .ios-settings-frame[data-hide-header="true"] > .ios-settings-panel {
+  background:transparent !important;
+}
 html:not(.theme-md3) .ios-settings-trigger.ios-button {
   min-block-size:54px;
   padding:11px 16px;

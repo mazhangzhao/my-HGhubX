@@ -698,7 +698,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
     });
   };
 
-  const section = (group: SettingGroup, summary: ReactNode, renderBody: () => ReactNode, clustered = false) => {
+  const section = (group: SettingGroup, summary: ReactNode, renderBody: () => ReactNode, clustered = false, staticOpen = false, hideHeader = false) => {
     if (searchActive && !visibleGroupSet.has(group)) return null;
     const directAction = !wideDesktop && !searchActive && (group === "lan" || (group === "sources" && !capabilities.lines));
     const isOpen = directAction ? false : isGroupVisible(group);
@@ -714,6 +714,8 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
         active={masterDetail ? activeGroup === group : isOpen}
         clustered={clustered}
         directAction={directAction}
+        staticOpen={staticOpen}
+        hideHeader={hideHeader}
         eagerMount={!isMobile && group === "storage"}
         onToggle={() => {
           if (directAction) {
@@ -1080,7 +1082,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                 <Toggle desktop label={tr("settings.autoLineSelection")} on={autoLineOn} onChange={handleToggleAutoLine} />
               </div>
             )}
-          </>), clustered);
+          </>), clustered, true, true);
       case "lan":
         return section("lan", lanSummary, () => (wideDesktop ? (
             (lanGroupVisited || lanVisible) ? (

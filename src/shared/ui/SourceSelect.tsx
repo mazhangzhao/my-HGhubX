@@ -1,6 +1,6 @@
 import {
   forwardRef, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
-  type CSSProperties, type KeyboardEvent, type MutableRefObject,
+  type CSSProperties, type KeyboardEvent, type MutableRefObject, type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { isMobile } from "../api/api";
@@ -30,6 +30,12 @@ type SourceSelectProps = {
   mode?: "auto" | "menu";
   align?: "start" | "end";
   inline?: boolean;
+  /** Render the trigger as a compact icon button instead of the text input; pairs with `icon`. */
+  iconOnly?: boolean;
+  /** Icon rendered inside an `iconOnly` trigger. */
+  icon?: ReactNode;
+  /** Extra class names attached to the trigger button. */
+  triggerClassName?: string;
 };
 
 type MenuPlacement = {
@@ -89,6 +95,7 @@ function MobileChoiceList({ label, value, groups, onPick }: Pick<SourceSelectPro
 
 export const SourceSelect = forwardRef<HTMLButtonElement, SourceSelectProps>(function SourceSelect({
   id, labelledBy, label, value, groups, onChange, disabled = false, className = "", mode = "auto", align = "start", inline = false,
+  iconOnly = false, icon, triggerClassName = "",
 }, ref) {
   const useSheet = isMobile && mode !== "menu";
   const [picker, setPicker] = useState({ open: false, revision: 0 });
@@ -336,7 +343,7 @@ export const SourceSelect = forwardRef<HTMLButtonElement, SourceSelectProps>(fun
     visibility: placement.ready ? "visible" : "hidden",
   };
 
-  const ariaLabelledBy = [labelledBy, labelId, current ? valueId : null].filter(Boolean).join(" ");
+  const ariaLabelledBy = [labelledBy, labelId, !iconOnly && current ? valueId : null].filter(Boolean).join(" ");
 
   return (
     <div ref={wrapRef} className={`min-w-0 ${inline ? "source-select-inline" : ""} ${className}`}>
@@ -345,7 +352,7 @@ export const SourceSelect = forwardRef<HTMLButtonElement, SourceSelectProps>(fun
         id={id}
         type="button"
         disabled={disabled}
-        className="ios-input source-select-trigger"
+        className={`${iconOnly ? "source-select-trigger source-select-trigger-icon" : "ios-input source-select-trigger"} ${triggerClassName}`}
         aria-labelledby={ariaLabelledBy}
         aria-haspopup={useSheet ? "dialog" : "listbox"}
         aria-expanded={open}
@@ -361,8 +368,12 @@ export const SourceSelect = forwardRef<HTMLButtonElement, SourceSelectProps>(fun
         onKeyDown={onTriggerKeyDown}
       >
         <span id={labelId} className="sr-only">{label}</span>
-        <span id={valueId} className="truncate">{current?.label ?? label}</span>
-        <IChevronDown size={16} aria-hidden="true" className={`text-mut transition-transform duration-150 ${!useSheet && open ? "rotate-180" : ""}`} />
+        {iconOnly ? icon : (
+          <>
+            <span id={valueId} className="truncate">{current?.label ?? label}</span>
+            <IChevronDown size={16} aria-hidden="true" className={`text-mut transition-transform duration-150 ${!useSheet && open ? "rotate-180" : ""}`} />
+          </>
+        )}
       </Button>
       {useSheet ? (
         <Sheet open={open} onClose={() => close()} label={label} avoidNativeKeyboard>{mobileBody}</Sheet>

@@ -252,7 +252,6 @@ function groupHaystack(group: SettingGroup, env: SettingsSearchEnv, summary?: st
       tr(N_("settings.playbackLine")),
       tr(N_("settings.autoLineSelection")),
       tr(N_("network.mirrorLines")),
-      tr(N_("network.customMirror")),
       tr(N_("common.switchLine")),
     );
   }

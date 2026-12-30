@@ -1,5 +1,11 @@
 @layer theme, base, components, utilities;
 @layer components {
+.source-select-trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
 .source-select-trigger.ios-input {
   display:flex;
   align-items:center;

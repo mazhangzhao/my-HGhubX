@@ -20,10 +20,12 @@ export type SourceCheckStatus = "passed" | "unreachable" | "failed";
 export type SourceOrganization = {
   groups: readonly SourceGroup[];
   entries: ReadonlyMap<string, SourceOrganizationEntry>;
+  /** User-defined manual order of source ids; ids absent here keep repository order. */
+  order: readonly string[];
 };
 export type SourceOrganizationUpdate = (current: SourceOrganization) => SourceOrganization;
 
-export const EMPTY_ORGANIZATION: SourceOrganization = { groups: [], entries: new Map() };
+export const EMPTY_ORGANIZATION: SourceOrganization = { groups: [], entries: new Map(), order: [] };
 const EMPTY_ENTRY: SourceOrganizationEntry = { pinned: false, archived: false, alias: "", note: "", groupId: null };
 export const organizationEntry = (state: SourceOrganization, sourceId: string) => state.entries.get(sourceId) ?? EMPTY_ENTRY;
 export const normalizeSourceAlias = (raw: string) => raw.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, SOURCE_ALIAS_LIMIT);
@@ -102,7 +104,9 @@ export function readSourceOrganization(): SourceOrganization {
       ...(groupIds && groupIds.length > 1 ? { groupIds } : {}),
     });
   }
-  return { groups, entries };
+  const rawOrder = Array.isArray(value.order) ? value.order.filter((id): id is string => typeof id === "string") : [];
+  const order = [...new Set(rawOrder)];
+  return { groups, entries, order };
 }
 
 export function updateSourceOrganization(update: SourceOrganizationUpdate): SourceOrganization {
@@ -129,8 +133,9 @@ export function updateSourceOrganization(update: SourceOrganizationUpdate): Sour
       ...(entry.groupIds && entry.groupIds.length > 1 ? { groupIds: entry.groupIds } : {}),
     }];
   }));
+  const order = [...new Set(next.order)];
   localStorage.setItem(STORAGE_KEYS.sourceOrganization, JSON.stringify({
-    version: 1, groups: next.groups, entries: serializedEntries,
+    version: 1, groups: next.groups, entries: serializedEntries, order,
   }));
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("hg:source-org-changed"));
@@ -214,18 +219,39 @@ export function deleteSourceGroup(state: SourceOrganization, id: string): Source
   return { ...next, groups: state.groups.filter(group => group.id !== id) };
 }
 
-/** Stable partition: pinned sources first, preserving repository order (active first, then name) within each group. */
+/** Stable partition: pinned sources first, then within each group by manual order (unspecified keep repository order). */
 export function sortSourcesWithPinned<T extends { id: string }>(
   sources: readonly T[],
   state: SourceOrganization,
 ): T[] {
+  const rank = (id: string) => {
+    const idx = state.order.indexOf(id);
+    return idx === -1 ? Infinity : idx;
+  };
+  const byOrder = (a: T, b: T) => rank(a.id) - rank(b.id);
   const pinned: T[] = [];
   const rest: T[] = [];
   for (const source of sources) {
     if (organizationEntry(state, source.id).pinned) pinned.push(source);
     else rest.push(source);
   }
-  return [...pinned, ...rest];
+  return [...pinned.sort(byOrder), ...rest.sort(byOrder)];
+}
+
+/**
+ * Re-apply a reordered visible subset onto the global manual order.
+ * Items outside the visible subset keep their previous relative position.
+ */
+export function applyVisibleOrder(
+  state: SourceOrganization,
+  visibleIds: readonly string[],
+  nextVisibleIds: readonly string[],
+): SourceOrganization {
+  const visible = new Set(visibleIds);
+  const head = [...nextVisibleIds];
+  const headSet = new Set(head);
+  const tail = state.order.filter(id => !visible.has(id) && !headSet.has(id));
+  return { ...state, order: [...head, ...tail] };
 }
 
 export function filterOrganizedSources(

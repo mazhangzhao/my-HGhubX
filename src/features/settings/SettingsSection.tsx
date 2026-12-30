@@ -15,6 +15,8 @@ export default function SettingsSection({
   clustered = false,
   directAction = false,
   eagerMount = false,
+  staticOpen = false,
+  hideHeader = false,
   onToggle,
   children,
 }: {
@@ -28,14 +30,17 @@ export default function SettingsSection({
   clustered?: boolean;
   directAction?: boolean;
   eagerMount?: boolean;
+  staticOpen?: boolean;
+  hideHeader?: boolean;
   onToggle: () => void;
   children: ReactNode | (() => ReactNode);
 }) {
   const panelId = `settings-panel-${group}`;
   const mountedRef = useRef(eagerMount);
-  const revealed = eagerMount || (!directAction && (pane ? active : open));
+  const revealed = eagerMount || staticOpen || (!directAction && (pane ? active : open));
   if (revealed) mountedRef.current = true;
   const shouldMount = mountedRef.current;
+  const expanded = open || staticOpen;
 
   if (pane) {
     const headingId = `settings-pane-title-${group}`;
@@ -117,28 +122,31 @@ export default function SettingsSection({
     >
       <Surface
         className="ios-setting-group ios-settings-frame"
-        data-open={open}
+        data-open={expanded}
         data-clustered={clustered || undefined}
+        data-hide-header={hideHeader || undefined}
       >
+        {!hideHeader && (
         <h2>
           <Button
             id={triggerId}
             aria-labelledby={titleId}
-            aria-describedby={summary && !open ? summaryId : undefined}
-            aria-expanded={open}
+            aria-describedby={summary && !expanded ? summaryId : undefined}
+            aria-expanded={expanded}
             aria-controls={panelId}
-            onClick={onToggle}
+            onClick={staticOpen ? undefined : onToggle}
             className="ios-settings-trigger"
           >
             {icon && <span className="ios-setting-icon" aria-hidden="true">{icon}</span>}
             <span className="ios-settings-heading">
               <span id={titleId} className="ios-settings-title">{tr(title)}</span>
-              {summary && !open && <span id={summaryId} className="ios-settings-summary">{summary}</span>}
+              {summary && !expanded && <span id={summaryId} className="ios-settings-summary">{summary}</span>}
             </span>
-            <IChevR size={18} aria-hidden="true" className="ios-settings-chevron" />
+            {!staticOpen && <IChevR size={18} aria-hidden="true" className="ios-settings-chevron" />}
           </Button>
         </h2>
-        <div id={panelId} hidden={!open} className="ios-settings-panel">
+        )}
+        <div id={panelId} hidden={!expanded} className="ios-settings-panel">
           {shouldMount && (
             <div className="ios-settings-fields">
               {typeof children === "function" ? children() : children}
