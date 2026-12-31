@@ -7,11 +7,13 @@
 /* 横版封面：底部信息改为贴合文字的局部半透明底，不再整条贯通渐变 */
 html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-progress { background:transparent; padding:8px 8px; }
 html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-views,
-html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-ep { background:rgb(0 0 0 / .55); border-radius:6px; padding:3px 7px; opacity:1; }
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-ep,
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-duration { background:rgb(0 0 0 / .55); border-radius:6px; padding:3px 7px; opacity:1; }
 html[data-cover-aspect="landscape"] .category-cover-surface .ios-poster-ep { min-width:0; }
 /* 横版列表行：播放量同样改为局部半透明底，不再整条贯通渐变 */
 html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-meta { background:transparent; padding:6px 6px; }
-html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-cover .ios-poster-views { background:rgb(0 0 0 / .55); border-radius:6px; padding:3px 7px; }
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-cover .ios-poster-views,
+html[data-cover-aspect="landscape"] .category-cover-surface .ios-row-card-row-cover .ios-poster-duration { background:rgb(0 0 0 / .55); border-radius:6px; padding:3px 7px; }
 
 /* 分类展开浮层：覆盖在列表上方，不挤占布局 */
 .category-expand-mask { position:fixed; inset:0; z-index:30; }
