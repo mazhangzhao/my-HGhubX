@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { isMobile } from "../../shared/api/api";
-import { triggerHaptic } from "../../shared/lib/haptics";
+import { isMobile } from "../api/api";
+import { triggerHaptic } from "./haptics";
 
 export const PULL_REFRESHING_HEIGHT = 40;
 const PULL_TRIGGER_HEIGHT = 50;

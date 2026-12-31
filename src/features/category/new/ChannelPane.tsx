@@ -3,12 +3,17 @@ import {
   api,
   catalogSortDefaultKey,
   fmt,
+  isMobile,
   type CatalogSort,
 } from "../../../shared/api/api";
 import type { Post, VideoCard } from "../../../shared/api/types";
-import { IFilm } from "../../../shared/ui/icons";
+import { IFilm, IRefresh } from "../../../shared/ui/icons";
 import { Loader } from "../../../shared/ui/ios/effects";
 import { Button } from "../../../shared/ui/ios/controls";
+import {
+  PULL_REFRESHING_HEIGHT,
+  usePullToRefresh,
+} from "../../../shared/lib/usePullToRefresh";
 import {
   MediaCard,
   Masonry,
@@ -177,6 +182,14 @@ export function ChannelPane({
 
   const reload = useCallback(() => loadMore(true), [loadMore]);
 
+  const { pullContentRef, pullIndicatorRef, pullStage } = usePullToRefresh({
+    scrollRef: scroller,
+    active,
+    disabled: page > 1,
+    refreshing: loading,
+    onRefresh: reload,
+  });
+
   const [pageEditing, setPageEditing] = useState(false);
   const [pageDraft, setPageDraft] = useState("");
   const pageEditingRef = useRef(false);
@@ -305,9 +318,32 @@ export function ChannelPane({
             paddingLeft: "15px",
             paddingRight: "15px",
           }}
-          className="category-cover-surface flex-1 scroll-y pt-3.5 pb-8"
+          className="category-cover-surface relative flex-1 scroll-y pt-3.5 pb-8"
           aria-busy={loading}
         >
+          {isMobile && (
+            <div
+              ref={pullIndicatorRef}
+              role={loading || pullStage !== "idle" ? "status" : undefined}
+              aria-hidden={!(loading || pullStage !== "idle") || undefined}
+              className="pointer-events-none absolute inset-x-0 opacity-0 flex items-center justify-center gap-2 text-[12px] text-mut overflow-hidden"
+              style={{ height: PULL_REFRESHING_HEIGHT, top: -PULL_REFRESHING_HEIGHT }}
+            >
+              {loading ? (
+                <Loader className="w-4 h-4" />
+              ) : (
+                <IRefresh size={14} className={pullStage === "ready" ? "text-primary rotate-180 transition-transform duration-150" : "transition-transform duration-150"} />
+              )}
+              <span>
+                {loading
+                  ? tr("account.refreshing")
+                  : pullStage === "ready"
+                    ? tr("account.releaseToRefresh")
+                    : tr("account.pullDownToRefresh")}
+              </span>
+            </div>
+          )}
+          <div ref={pullContentRef}>
           {emptyState}
 
           {sortedItems.length > 0 &&
@@ -371,6 +407,7 @@ export function ChannelPane({
                 {tr("category.youveReachedTheEnd")}
               </div>
             )}
+          </div>
         </div>
 
         {sortedItems.length > 0 && pages > 1 && reliable !== false && !err && (

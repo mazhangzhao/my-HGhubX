@@ -178,7 +178,7 @@ html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pre
 .hghubx-new-pane .ios-poster.is-contain .ios-poster-title { -webkit-line-clamp:3; }
 
 /* 封面底部进度行：右侧集数 + 日期成组排列 */
-.hghubx-new-pane .ios-poster-progress-side { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.hghubx-new-pane .ios-poster-progress-side { margin-left:auto; display:inline-flex; align-items:center; gap:6px; min-width:0; }
 .hghubx-new-pane .ios-poster-progress .ios-poster-date { flex:none; font-size:11px; color:#fff; opacity:.85; }
 /* 标题下方 meta 行：日期贴最右 */
 .hghubx-new-pane .ios-poster-meta .ios-poster-date { flex:0 0 auto; margin-left:auto; font-size:12px; color:var(--cat-sub); }

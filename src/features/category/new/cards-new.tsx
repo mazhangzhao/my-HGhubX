@@ -167,7 +167,7 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
             )}
             <span className="ios-poster-progress-side">
               {episode && <span className="ios-poster-ep">{episode}</span>}
-              {durText && <span className="ios-poster-duration">{durText}</span>}
+              {durText && !episode && <span className="ios-poster-duration">{durText}</span>}
               {!dateMetaRight && dateLabel && <span className="ios-poster-date">{dateLabel}</span>}
             </span>
           </span>
@@ -309,7 +309,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
                 <IPlayF size={11} />{views}
               </span>
             )}
-            {durText && <span className="ios-poster-duration">{durText}</span>}
+            {durText && !epLabel && <span className="ios-poster-duration">{durText}</span>}
           </span>
         </span>
       </Button>
