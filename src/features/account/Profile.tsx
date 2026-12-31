@@ -45,7 +45,6 @@ import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
 import { useContentPreferences } from "../../shared/model/contentPreferences";
 import { CollectionLink, CollectionLinks } from "../../shared/ui/CollectionLink";
 import { ICheck, IChevR, IClock, IHeart, ILogout, IRefresh, IScan, ISearch, ISettingsF, IStar, IUser, IFilter } from "../../shared/ui/icons";
-import { ContinueWatchingRail, type ContinueWatchingItem } from "./ContinueWatchingRail";
 import { PULL_REFRESHING_HEIGHT, usePullToRefresh } from "./usePullToRefresh";
 import { formatI18nList, tr } from "../../shared/i18n";
 import { notifySourceChanged } from "../../shared/lib/sourceEvents";
@@ -2261,7 +2260,6 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       <div className={`ios-page-heading ${isMobile ? "ios-profile-heading" : "flex items-center gap-3"} shrink-0 ${scrolled ? "is-scrolled" : ""}`}>
         {isMobile ? (
           <>
-            <h1 className="ios-page-title text-on shrink-0">{tr("nav.profile")}</h1>
             <div className="ios-profile-heading-actions">
               <CoverBlurToggle />
               <ActiveSourcePill className="ios-profile-source-pill" />
@@ -2278,7 +2276,6 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
         ) : (
           <>
             <div className="flex items-baseline gap-3 min-w-0">
-              <h1 className="ios-page-title text-on">{tr("nav.profile")}</h1>
               {compactDesktop && !user && (
                 <span className="text-[13px] font-medium text-mut tabular-nums truncate">
                   {tr("common.favorites")} {allVideoFavoritesTotal + allPostFavoritesTotal} · {tr("account.watched")} {history.length}
@@ -2449,35 +2446,6 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
           </CollectionLinks>
         )}
 
-        {/* 继续观看：单条宽卡或多条横向续播轨，一键直达断点 */}
-        <ContinueWatchingRail
-          items={continueWatchingItems}
-          active={active}
-          compactDesktop={compactDesktop}
-          coverRefreshTick={continueCoverRefreshTick}
-          coverFailedKeys={continueCoverFailedKeys}
-          coverAspects={continueCoverAspects}
-          onOpen={(item: ContinueWatchingItem) => {
-            const { row, ep, t } = item;
-            const playableIds = history
-              .map((h) => h.id)
-              .filter((id) => {
-                const cached = viewVideoCache[id];
-                return !cached || !blockReason(cached.tags);
-              });
-            const list = playableIds.includes(row.id) ? playableIds : [row.id, ...playableIds];
-            push({
-              kind: "feed",
-              videoIds: list,
-              index: Math.max(0, list.indexOf(row.id)),
-              title: tr("feed.continueWatching"),
-              startEp: ep,
-              startTime: t > 1 ? t : undefined,
-            });
-          }}
-          onCoverDimensions={handleContinueCoverDimensions}
-          onCoverError={handleContinueCoverError}
-        />
         {/* 我的内容 */}
         {compactDesktop ? (
           <div className={`${user ? "mt-3" : "mt-1"} shrink-0 flex flex-wrap items-center gap-2.5`}>

@@ -28,6 +28,7 @@ import {
   sortVideosByMetric,
 } from "../../../shared/model/videoSort";
 import { usePaginatedList } from "../../../shared/lib/usePaginatedList";
+import { isCategoryMock, mockCategoryPage } from "./categoryMock";
 import { useTabSwipe } from "../../../shared/ui/hooks/useTabSwipe";
 import { useContentPreferences } from "../../../shared/model/contentPreferences";
 import { tr } from "../../../shared/i18n";
@@ -121,6 +122,11 @@ export function ChannelPane({
           items: [],
           pagination: { page: targetPage, pages: 1, size: PAGE_SIZE, total: 0 },
         });
+      if (isCategoryMock) {
+        return Promise.resolve(
+          mockCategoryPage(channel.kind, channel.label, targetPage, PAGE_SIZE),
+        );
+      }
       if (channel.kind === "post") {
         const route = channel.id === "__posts__" ? "" : channel.id;
         return api.postCategory(route, targetPage, PAGE_SIZE, "latest");
@@ -147,7 +153,9 @@ export function ChannelPane({
     pages,
     loading,
     err,
+    reliable,
     loadMore,
+    goToPage,
     scroller,
     sentinel,
   } = usePaginatedList<VideoCard | Post>({
@@ -171,6 +179,45 @@ export function ChannelPane({
   }, [items, channel?.kind, metricSort, metricDirection]);
 
   const reload = useCallback(() => loadMore(true), [loadMore]);
+
+  const [pageEditing, setPageEditing] = useState(false);
+  const [pageDraft, setPageDraft] = useState("");
+  const pageEditingRef = useRef(false);
+  pageEditingRef.current = pageEditing;
+
+  // 滑动/滚动列表时收起分页输入框，不保持聚焦
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const release = () => {
+      if (pageEditingRef.current) setPageEditing(false);
+    };
+    el.addEventListener("touchstart", release, { passive: true });
+    el.addEventListener("scroll", release);
+    return () => {
+      el.removeEventListener("touchstart", release);
+      el.removeEventListener("scroll", release);
+    };
+  }, [scroller]);
+
+  const jumpToPage = useCallback(
+    (target: number) => {
+      if (scroller.current) scroller.current.scrollTop = 0;
+      void goToPage(target);
+    },
+    [goToPage],
+  );
+
+  const startPageEdit = () => {
+    setPageDraft(String(page));
+    setPageEditing(true);
+  };
+
+  const submitPageDraft = () => {
+    const n = parseInt(pageDraft, 10);
+    setPageEditing(false);
+    if (Number.isFinite(n) && n >= 1) jumpToPage(n);
+  };
 
   const changeMetricSort = (
     value: VideoSortMetric,
@@ -225,7 +272,7 @@ export function ChannelPane({
 
   return (
     <div ref={paneHostRef} className="category-pane-host">
-      <div className={`category-pane${sortedItems.length > 0 ? " category-pane-enter" : ""}`}>
+      <div className={`category-pane${!isCategoryMock && sortedItems.length > 0 ? " category-pane-enter" : ""}`}>
         {(hasServerSorts || hasListSorts) && (
           <div className="shrink-0 px-4 pb-2 flex items-center gap-2">
             {hasServerSorts && (
@@ -332,6 +379,7 @@ export function ChannelPane({
           )}
 
           <div ref={sentinel} className="h-10" aria-hidden="true" />
+
           {loading && sortedItems.length > 0 && (
             <div className="flex justify-center py-3">
               <Loader className="w-6 h-6" />
@@ -347,6 +395,37 @@ export function ChannelPane({
               </div>
             )}
         </div>
+
+        {sortedItems.length > 0 && pages > 1 && reliable !== false && !err && (
+          <div className="category-pager">
+            {pageEditing ? (
+              <input
+                autoFocus
+                className="category-pager-input"
+                type="number"
+                min={1}
+                max={pages}
+                value={pageDraft}
+                onChange={(e) => setPageDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitPageDraft();
+                  if (e.key === "Escape") setPageEditing(false);
+                }}
+                onBlur={submitPageDraft}
+                aria-label={tr("category.jumpPage")}
+              />
+            ) : (
+              <button
+                type="button"
+                className="category-pager-label"
+                onClick={startPageEdit}
+                title={tr("category.jumpPage")}
+              >
+                {tr("category.pageOf", page, pages)}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <ScrollEdgeButtons target={scroller} inset="tab" active={active} />
     </div>

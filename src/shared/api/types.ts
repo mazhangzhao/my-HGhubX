@@ -31,7 +31,7 @@ export type VideoCard = {
   author?: Author;
 };
 
-export type Pagination = { page: number; pages: number; size: number; total: number };
+export type Pagination = { page: number; pages: number; size: number; total: number; reliable?: boolean };
 export type Paged<T> = { items: T[]; pagination: Pagination };
 
 export type Episode = { ep_num: number; title: string; duration: number; status: number };

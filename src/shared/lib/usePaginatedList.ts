@@ -31,6 +31,7 @@ export function usePaginatedList<T>({
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [total, setTotal] = useState<number | null>(null);
+  const [reliable, setReliable] = useState(true);
   const [hasMore, setHasMore] = useState(false);
   const [emptyStreak, setEmptyStreak] = useState(0);
   const generation = useRef(0);
@@ -84,6 +85,7 @@ export function usePaginatedList<T>({
       setPage(next);
       setPages(state.pages);
       setTotal(Number.isFinite(response?.pagination?.total) ? response!.pagination.total : null);
+      setReliable(response?.pagination?.reliable !== false);
       setHasMore(next < state.pages && incoming.length > 0);
     } catch (error) {
       if (version === generation.current) {
@@ -105,6 +107,7 @@ export function usePaginatedList<T>({
     setPages(1);
     setErr("");
     setTotal(null);
+    setReliable(true);
     setHasMore(false);
     setEmptyStreak(0);
     setLoading(false);
@@ -127,6 +130,50 @@ export function usePaginatedList<T>({
     return loadMore(reset);
   }, [loadMore]);
 
+  /** 跳转到指定页：清空当前列表并替换为目标页内容，在途响应按代次丢弃。 */
+  const goToPage = useCallback(
+    async (target: number) => {
+      if (!enabled) return;
+      const state = cursor.current;
+      if (state.busy) return;
+      const totalPages = Math.max(1, state.pages || 1);
+      const next = Math.max(
+        1,
+        Math.min(Math.round(Number.isFinite(target) ? target : 1), totalPages),
+      );
+      if (next === state.page) return;
+      const version = ++generation.current;
+      state.busy = true;
+      setLoading(true);
+      setErr("");
+      setEmptyStreak(0);
+      try {
+        const response = await requestRef.current(next);
+        if (version !== generation.current) return;
+        const incoming = response?.items || [];
+        setItems(incoming);
+        const resolvedPages = response?.pagination?.pages || next;
+        state.page = next;
+        state.pages = incoming.length > 0 ? resolvedPages : next;
+        setPage(next);
+        setPages(state.pages);
+        setTotal(Number.isFinite(response?.pagination?.total) ? response!.pagination.total : null);
+        setReliable(response?.pagination?.reliable !== false);
+        setHasMore(next < state.pages && incoming.length > 0);
+      } catch (error) {
+        if (version === generation.current) {
+          setErr(error instanceof Error ? error.message : tr("common.failedToLoadPleaseRetry"));
+        }
+      } finally {
+        if (version === generation.current) {
+          state.busy = false;
+          setLoading(false);
+        }
+      }
+    },
+    [enabled],
+  );
+
   useAutoLoadMore({
     scrollRef: scroller,
     sentinelRef: sentinel,
@@ -136,5 +183,5 @@ export function usePaginatedList<T>({
     rootMargin,
   });
 
-  return { items, page, pages, loading, err, total, hasMore, autoLoadPaused, loadMore: manualLoadMore, scroller, sentinel };
+  return { items, page, pages, loading, err, total, reliable, hasMore, autoLoadPaused, loadMore: manualLoadMore, goToPage, scroller, sentinel };
 }

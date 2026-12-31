@@ -1767,7 +1767,8 @@ html[data-short-landscape="true"] .ios-toast-host:not([data-rotated="true"]) {
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .ios-mobile-nav .hg-glass,.ios-mobile-shrunk-orb.ios-button,.ios-mobile-search-shell,.ios-mobile-morph-back.ios-button,.ios-source-pill.ios-button,.ios-profile-action-capsule,.ios-dialog,.ios-filter-menu,.ios-sort-menu { background:var(--ios-glass-solid); }
   .ios-toast-host>div,
-  .ios-setting-group,.ios-account-card,.ios-rank-row,.ios-surface { background:var(--p-s1); }
+  .ios-setting-group,.ios-account-card,.ios-rank-row,.ios-surface,
+  .category-pager-label,.category-pager-input { background:var(--p-s1); }
 }
 @media(prefers-reduced-motion:reduce) {
   .ios-mobile-nav,.ios-mobile-nav .hg-glass,.ios-mobile-shrunk-orb.ios-button,.ios-mobile-search-shell,.ios-mobile-search-shell > .ios-mobile-search-orb.ios-mobile-nav-item > svg,.ios-mobile-morph-back.ios-button { transition:none!important; }

@@ -85,6 +85,69 @@ html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pre
 /* 单列列表布局容器：横向条目，左封面右信息（条目本体样式复用公共 RowCard） */
 .ios-category-list { display:flex; flex-direction:column; gap:16px; }
 
+/* 分类分页条：居中页码胶囊（可点击输入跳页），高度对齐 44px 圆钮，同款毛玻璃 */
+.category-pager-label,
+.category-pager-input {
+  position:relative;
+  min-height:44px;
+  min-width:84px;
+  padding:7px 12px;
+  border-radius:999px;
+  overflow:hidden;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:13px;
+  font-weight:600;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  color:var(--p-on);
+  background:var(--glass-bg);
+  border:1px solid var(--glass-edge);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(145%);
+  backdrop-filter:blur(var(--glass-blur)) saturate(145%);
+  box-shadow:0 8px 22px rgb(0 0 0 / .14),inset 0 1px 0 rgb(255 255 255 / .22);
+}
+.category-pager-label::before,
+.category-pager-input::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+  background:var(--glass-shine);
+  opacity:.8;
+}
+/* 分页胶囊：像底部菜单一样绝对定位悬浮在内容层之上，不占文档流、不随列表滚动 */
+.category-pager {
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:16px;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  padding:0 15px;
+  background:transparent;
+  border-top:none;
+  pointer-events:none;
+}
+.category-pager-label,
+.category-pager-input { pointer-events:auto; }
+
+/* 移动端：悬浮胶囊与底部菜单的搜索/导航钮同一中线（orb 44px、58px 栏内居中） */
+:is(.plat-android, .plat-ios, .plat-harmony) .category-pager {
+  bottom:calc(7px + var(--sab, 0px));
+}
+.category-pager-label { cursor:pointer; }
+.category-pager-label:active { opacity:.75; }
+.category-pager-input { outline:none; border-color:var(--p-primary); }
+.category-pager-input::-webkit-outer-spin-button,
+.category-pager-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.category-pager-input[type="number"] { -moz-appearance:textfield; appearance:textfield; }
+
 /* ==========================================================================
  * 以下为新版分类卡片本地定制（从公共 ios.css 剥离）。
  * 全部限定在 .hghubx-new-pane 作用域内，上游公共卡片 / legacy 分类不受影响。

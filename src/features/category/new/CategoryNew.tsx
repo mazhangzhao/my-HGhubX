@@ -51,6 +51,7 @@ import {
 import { TopicsPage, TagsPage } from "../../discover/Discover";
 import { AuthorsPage } from "../../authors/AuthorsPage";
 import { ChannelPane, type ResolvedChannel } from "./ChannelPane";
+import { isCategoryMock, mockCategoryChannels } from "./categoryMock";
 
 const MAX_RUNTIME_CATEGORIES = 200;
 /** 常驻缓存的频道面板上限，超出按 LRU 淘汰最久未用的频道。 */
@@ -270,6 +271,16 @@ export default function CategoryNew({
   /* 全部可切换 Tab：快捷入口 + manifest 频道 + 运行时分类 + 默认帖子频道。 */
   const tabs = useMemo(() => {
     const list: ResolvedChannel[] = [];
+    if (isCategoryMock) {
+      mockCategoryChannels().forEach((m) => {
+        list.push({
+          id: m.id,
+          label: m.label,
+          kind: m.kind,
+          Icon: resolveCatalogIcon("film", IFilm),
+        });
+      });
+    }
     declaredShortcuts.forEach((sc, idx) => {
       const ShortcutIcon = resolveCatalogIcon(
         sc.icon,
