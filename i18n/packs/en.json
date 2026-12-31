@@ -298,8 +298,6 @@
     "authors.unfollowed": "Unfollowed {0}",
     "category.discover": "Discover",
     "category.featured": "Featured",
-    "category.layoutGrid": "Switch to grid layout",
-    "category.layoutList": "Switch to list layout",
     "category.noContent": "No content",
     "category.jumpPage": "Jump to page",
     "category.pageOf": "Page {0} / {1}",

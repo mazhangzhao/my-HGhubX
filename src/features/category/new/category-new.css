@@ -82,9 +82,6 @@ html .ios-channel-tab-strip > .ios-filter-pill.ios-category-channel-tab[aria-pre
   .category-pane-enter { animation: none; }
 }
 
-/* 单列列表布局容器：横向条目，左封面右信息（条目本体样式复用公共 RowCard） */
-.ios-category-list { display:flex; flex-direction:column; gap:16px; }
-
 /* 分类分页条：居中页码胶囊（可点击输入跳页），高度对齐 44px 圆钮，同款毛玻璃 */
 .category-pager-label,
 .category-pager-input {

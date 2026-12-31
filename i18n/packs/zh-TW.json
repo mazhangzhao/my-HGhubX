@@ -2688,8 +2688,6 @@
     "update.view": "檢視",
     "update.viewNow": "立即檢視",
     "update.willVerifyAutomaticallyAfterDownload": "下載完成後將自動驗證",
-    "category.layoutGrid": "切換為網格佈局",
-    "category.layoutList": "切換為列表佈局",
     "category.allCategories": "全部分類",
     "category.allChannelsShown": "— 已展示全部頻道 —",
     "category.channels": "{0} 個頻道",

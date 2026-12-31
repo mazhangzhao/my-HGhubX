@@ -12,7 +12,6 @@ import { Button } from "../../../shared/ui/ios/controls";
 import {
   MediaCard,
   Masonry,
-  RowCard,
   VirtualMediaGrid,
 } from "./cards-new";
 import { FilteredContent } from "../../../shared/ui/FilteredContent";
@@ -58,7 +57,6 @@ type ChannelPaneProps = {
   scopeKey: string;
   /** 源声明的全局列表排序（catalog.sorts），已解析为可渲染选项。 */
   listSorts: CatalogSortTab[];
-  layoutMode: "grid" | "list";
   onOpenPost: (id: number) => void;
   onOpenVideo: (videoIds: number[], index: number, title: string) => void;
   onSwitchChannel: (index: number) => void;
@@ -80,7 +78,6 @@ export function ChannelPane({
   filtering,
   scopeKey,
   listSorts,
-  layoutMode,
   onOpenPost,
   onOpenVideo,
   onSwitchChannel,
@@ -339,26 +336,6 @@ export function ChannelPane({
                   />
                 )}
               </FilteredContent>
-            ) : layoutMode === "list" ? (
-              <div className="ios-category-list">
-                {(sortedItems as VideoCard[]).map((v, index) => (
-                  <RowCard
-                    key={v.id}
-                    v={v}
-                    layout="row"
-                    priority={index < 2}
-                    onOpenVideo={(target) =>
-                      onOpenVideo(
-                        (sortedItems as VideoCard[]).map((x) => x.id),
-                        (sortedItems as VideoCard[]).findIndex(
-                          (x) => x.id === target.id,
-                        ),
-                        channel.label,
-                      )
-                    }
-                  />
-                ))}
-              </div>
             ) : (
               <Masonry
                 videos={sortedItems as VideoCard[]}

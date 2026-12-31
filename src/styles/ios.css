@@ -213,6 +213,8 @@ html.theme-light .ios-poster-art::after { box-shadow:inset 0 0 0 1px rgb(18 24 3
 .ios-poster-progress.has-split { justify-content:space-between; gap:6px; }
 .ios-poster-ep { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:var(--hg-fw-600, 600); }
 .ios-poster-views { font-variant-numeric:tabular-nums; flex:none; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; opacity:.92; }
+.ios-poster-duration { flex:none; display:inline-flex; align-items:center; height:17px; padding:0 5px; border:1px solid rgb(255 255 255 / .14); border-radius:5px; background:rgb(10 12 18 / .78); color:#f4f6fa; font-size:11px; font-weight:var(--hg-fw-600, 600); line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.ios-row-card-row-meta .ios-poster-duration { margin-left:auto; }
 .ios-poster-watchbar { position:absolute; left:0; right:0; bottom:0; z-index:4; height:3px; background:rgb(255 255 255 / .24); pointer-events:none; }
 .ios-poster-watchbar>span { display:block; height:100%; background:var(--p-accent); border-radius:0 2px 2px 0; }
 .ios-poster-play { position:absolute; z-index:2; left:calc(50% - 21px); top:calc(50% - 21px); display:grid; place-items:center; width:42px; height:42px; border-radius:50%; color:#fff; background:rgb(10 12 18 / .68); border:1px solid rgb(255 255 255 / .28); opacity:0; transform:scale(.9); transition:opacity .18s ease,transform .2s var(--motion-glide); }
@@ -472,6 +474,7 @@ html:not([data-ios-duo-bar-edge="right"]):not([data-ios-duo-bar-edge="left"]) .p
   button.ios-button.current-video-tags-hint-dismiss:not([data-card]):not(.ios-overlay-backdrop):not(.win-caption-tool) { min-block-size:32px; min-inline-size:0; padding:6px 8px; margin:-6px -4px; }
   .ios-form.flex>.ios-button { min-width:44px; }
   .ios-segmented-items>.ios-button { min-height:44px; }
+  .profile-library-tabs>.ios-segmented-items>.ios-button { padding-inline:12px; }
   .player-control.ios-button { min-width:44px; min-height:44px; }
 }
 @media(max-width:479px) {
@@ -644,6 +647,9 @@ html.theme-light .a-page-in { box-shadow:-4px 0 12px rgb(16 22 36 / .08); }
   .ios-segmented-items>.ios-button { min-height:34px; padding:6px 10px; font-size:13px; white-space:nowrap; transition:color .15s ease; }
   .ios-segmented.is-compact { width:fit-content; min-width:240px; max-width:100%; }
   .ios-segmented.is-compact>.ios-segmented-items { grid-template-columns:repeat(var(--segment-count,2),minmax(96px,1fr)); }
+  .profile-library-tabs.is-compact { min-width:300px; }
+  .profile-library-tabs>.ios-segmented-items { grid-template-columns:repeat(var(--segment-count,2),minmax(120px,1fr)); }
+  .profile-library-tabs>.ios-segmented-items>.ios-button { padding-inline:16px; }
   .ios-switch-thumb { transition:transform .18s var(--motion-glide),scale .12s ease,background-color .15s ease,color .15s ease,border-color .15s ease; }
   .ios-dialog { border-radius:var(--r-md); }
   .ios-overlay.is-open .ios-dialog { animation:desktop-dialog-in .18s var(--motion-glide) both; }

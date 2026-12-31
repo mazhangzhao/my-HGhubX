@@ -70,7 +70,7 @@ function mockVideo(channelLabel: string, page: number, index: number, size: numb
     comment_count: (id % 12) * 31,
     is_original: id % 2,
     is_finished: id % 3 === 0,
-    duration: `${20 + (id % 40)} 分钟`,
+    duration: 1200 + (id % 40) * 60 + (id * 13) % 60,
     author: { id: id, name: `示例作者 ${id % 8 + 1}` },
   };
 }

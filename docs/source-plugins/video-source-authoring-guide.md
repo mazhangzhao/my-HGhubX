@@ -339,7 +339,8 @@ node scripts/probe-site.mjs "https://example.com" --detail "https://example.com/
   "comment_count": 0,
   "is_finished": false,
   "is_original": 0,
-  "last_ep_at": 1766000000
+  "last_ep_at": 1766000000,
+  "duration": 1530
 }
 ```
 
@@ -498,7 +499,7 @@ node scripts/probe-site.mjs "https://example.com" --detail "https://example.com/
 | `episode_count` | number | 已更新集数 |
 | `total_episodes` | number | 总集数 |
 | `update_label` | string? | 非数字最新集完整显示名（不含「更新至」「集」） |
-| `duration` | string? | 时长文案 |
+| `duration` | number / string? | 封面右下角时长。**推荐传秒数**（number），前端格式化为 `h:mm:ss` / `m:ss`；也可直接给现成时钟串或文案，前端原样展示。0、留空或省略则不显示该角标。注意与分集/播放里以秒为单位的数字 `duration`（见 9.3、9.4）区分 |
 | `hot` / `like_count` / `collect_count` / `comment_count` | number | 热度/点赞/收藏/评论数 |
 | `is_finished` | boolean | 是否完结 |
 | `is_original` | number | 是否原创 |
@@ -506,6 +507,21 @@ node scripts/probe-site.mjs "https://example.com" --detail "https://example.com/
 | `created_at` | string? | 创建日期（文案） |
 | `last_ep_at` / `new_at` | number? | 最新集/上新时间戳（秒），卡片时间优先取这两个 |
 | `author` | `SourceAuthor`? | 作者 |
+
+### 9.1.1 卡片时长角标（`duration`）
+
+- **展示位置**：视频封面右下角，与集数/日期同行的最右侧，半透明黑底圆角小标签。
+- **取值（推荐秒数）**：传**总秒数**（number），前端统一格式化成时钟格式——不足 1 小时显示 `m:ss`（如 `25:30`），满 1 小时显示 `h:mm:ss`（如 `1:23:45`）。源脚本只需把站点现成的 `mm:ss` / `hh:mm:ss` 解析成秒数回填即可（参考示例源 `parseDur`：`h*3600 + m*60 + s`）。
+- **兼容文案**：若上游只给现成文本（如 `"12 分钟"`），也可直接给字符串，前端原样展示；已是 `h:mm:ss` / `m:ss` 时钟串同样原样保留。
+- **隐去规则**：字段缺省、`null`、`0`、空串或纯空白时，前端不渲染该角标；帖子（`kind: "post"`）卡片不展示时长。
+- **示例**：
+  ```js
+  { id: 10001, title: "…", cover: "…", duration: 1530 }        // 25 分 30 秒 → 显示 25:30
+  { id: 10002, title: "…", cover: "…", duration: 5025 }        // 1 时 23 分 45 秒 → 显示 1:23:45
+  { id: 10003, title: "…", cover: "…", duration: "12 分钟" }  // 现成文案 → 原样显示 12 分钟
+  { id: 10004, title: "…", cover: "…" }                          // 无时长：不显示角标
+  ```
+- **不要混淆**：分集 `SourceEpisode.duration`（9.3）与播放 `SourcePlayback.duration`（9.4）同样是**秒数**数字，用于播放器进度；卡片这个 `duration` 是封面角标，二者用途不同、可分别赋值。
 
 ### 9.2 `SourceVideoDetail`（详情）
 

@@ -298,8 +298,6 @@
     "authors.unfollowed": "已取消关注 {0}",
     "category.discover": "推荐发现",
     "category.featured": "精选推荐",
-    "category.layoutGrid": "切换为网格布局",
-    "category.layoutList": "切换为列表布局",
     "category.noContent": "暂无内容",
     "category.jumpPage": "跳转到指定页",
     "category.pageOf": "第 {0} / {1} 页",

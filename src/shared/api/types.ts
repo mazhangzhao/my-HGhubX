@@ -17,7 +17,8 @@ export type VideoCard = {
   total_episodes: number;
   /** Optional latest-episode display label for non-numeric episode names; cards format it as "updated to" without an episode suffix. */
   update_label?: string;
-  duration?: string;
+  /** Optional card duration: seconds (number) is formatted to h:mm:ss / m:ss on the cover; an existing clock string or text label is shown as-is. */
+  duration?: number | string;
   hot: number;
   like_count: number;
   collect_count: number;

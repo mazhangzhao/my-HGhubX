@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
-import { fmt } from "../../../shared/api/api";
+import { fmt, fmtTime } from "../../../shared/api/api";
 import { cardIdentityKey, isPostCard } from "../../../shared/api/cardKind";
 import type { VideoCard } from "../../../shared/api/types";
 import { ICheck, IHeartF, IPlayF, IStarF } from "../../../shared/ui/icons";
@@ -19,6 +19,21 @@ const NEW_BADGE_CLOCK_SKEW_SECONDS = 600;
 export type CornerBadge = { label: string; tone: "original" | "hot" | "new" | "update" };
 
 const cornerBadgeCache = new Map<string, readonly CornerBadge[]>();
+
+/** 卡片时长：秒数（number 或纯数字串）格式化为 h:mm:ss / m:ss；已是时钟串或其他文案原样展示；空值/0 返回 ""。 */
+function formatCardDuration(raw?: number | string | null): string {
+  if (raw === null || raw === undefined) return "";
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw > 0 ? fmtTime(raw) : "";
+  }
+  const text = String(raw).trim();
+  if (!text) return "";
+  if (/^\d+(?:\.\d+)?$/.test(text)) {
+    const sec = Number(text);
+    return Number.isFinite(sec) && sec > 0 ? fmtTime(sec) : "";
+  }
+  return text;
+}
 
 function isNewRelease(newAt?: number): boolean {
   if (!newAt || !Number.isFinite(newAt) || newAt <= 0) return false;
@@ -53,8 +68,8 @@ function ScoreBadge({ score }: { score: number }) {
   </span> : null;
 }
 
-export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks, coverSourceId, sourceTag, subtitle, badge, badgeTone = "default", cornerBadges, episode, progress, progressLabel, score, dateLabel, dateMetaRight = false, priority = false, fetchPriority, itemId, itemKey, onOpen, onOpenId, onOpenKey, blockedReason, onLongPress, onLongPressId, onLongPressKey, selectionMode = false, selected = false, coverRole = "video" }: {
-  title: string; cover: string; coverFallbacks?: readonly string[]; coverSourceId?: string | null; sourceTag?: string; subtitle?: string; badge?: string; badgeTone?: "default" | "update"; cornerBadges?: readonly CornerBadge[]; episode?: string; progress?: string; progressLabel?: string; score?: number; dateLabel?: string; dateMetaRight?: boolean; priority?: boolean; fetchPriority?: "high" | "low" | "auto"; itemId?: number; itemKey?: string; onOpen?: () => void; onOpenId?: (id: number) => void; onOpenKey?: (key: string) => void; blockedReason?: string | null;
+export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks, coverSourceId, sourceTag, subtitle, badge, badgeTone = "default", cornerBadges, episode, progress, progressLabel, score, dateLabel, dateMetaRight = false, duration, priority = false, fetchPriority, itemId, itemKey, onOpen, onOpenId, onOpenKey, blockedReason, onLongPress, onLongPressId, onLongPressKey, selectionMode = false, selected = false, coverRole = "video" }: {
+  title: string; cover: string; coverFallbacks?: readonly string[]; coverSourceId?: string | null; sourceTag?: string; subtitle?: string; badge?: string; badgeTone?: "default" | "update"; cornerBadges?: readonly CornerBadge[]; episode?: string; progress?: string; progressLabel?: string; score?: number; dateLabel?: string; dateMetaRight?: boolean; duration?: number | string; priority?: boolean; fetchPriority?: "high" | "low" | "auto"; itemId?: number; itemKey?: string; onOpen?: () => void; onOpenId?: (id: number) => void; onOpenKey?: (key: string) => void; blockedReason?: string | null;
   onLongPress?: () => void; onLongPressId?: (id: number) => void; onLongPressKey?: (key: string) => void; selectionMode?: boolean; selected?: boolean; coverRole?: CoverRole;
 }) {
   useLocale();
@@ -129,7 +144,8 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
   </Button>;
   const hasScore = !selectionMode && typeof score === "number" && Number.isFinite(score) && score > 0;
   const hasCornerBadges = Boolean(cornerBadges && cornerBadges.length > 0);
-  const hasBottomMeta = Boolean(episode || progress);
+  const durText = formatCardDuration(duration);
+  const hasBottomMeta = Boolean(episode || progress || durText);
   /* 网格布局：日期移到标题下方标签行最右；其余布局仍按原条件显示。 */
   const metaDate = dateMetaRight ? dateLabel : (!progress ? dateLabel : undefined);
   return <Button onClick={open} className={className} aria-label={ariaLabel} aria-pressed={selectionMode ? selected : undefined} {...pressProps}>
@@ -151,6 +167,7 @@ export const MediaCard = memo(function MediaCard({ title, cover, coverFallbacks,
             )}
             <span className="ios-poster-progress-side">
               {episode && <span className="ios-poster-ep">{episode}</span>}
+              {durText && <span className="ios-poster-duration">{durText}</span>}
               {!dateMetaRight && dateLabel && <span className="ios-poster-date">{dateLabel}</span>}
             </span>
           </span>
@@ -217,6 +234,7 @@ export const WaterfallCard = memo(function WaterfallCard({ v, onOpen, onOpenVide
     episode={episodeStatusLabel(v)}
     subtitle={v.tags?.slice(0, 2).join(" · ") || v.author?.name || ""}
     dateLabel={formatDay(v.last_ep_at ?? v.new_at)} dateMetaRight
+    duration={v.duration}
     progress={hot.text}
     progressLabel={hot.label} />;
 });
@@ -280,6 +298,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
   if (layout === "row") {
     const epLabel = episodeStatusLabel(v);
     const dayLabel = formatDay(v.last_ep_at ?? v.new_at);
+    const durText = formatCardDuration(v.duration);
     return <div className="ios-row-card-row" onClick={handleOpen} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpen(); } }}>
       <Button onClick={handleOpen} className="ios-poster ios-row-card-row-cover" aria-label={hot.label}>
         <span className="ios-poster-art">
@@ -290,6 +309,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
                 <IPlayF size={11} />{views}
               </span>
             )}
+            {durText && <span className="ios-poster-duration">{durText}</span>}
           </span>
         </span>
       </Button>
@@ -315,6 +335,7 @@ export const RowCard = memo(function RowCard({ v, onOpen, onOpenVideo, priority 
     episode={episodeStatusLabel(v)}
     progress={views}
     progressLabel={hot.label}
+    duration={v.duration}
     subtitle={v.tags?.slice(0, 2).join(" · ") || v.author?.name || ""}
     dateLabel={formatDay(v.last_ep_at ?? v.new_at)} />
   </div>;

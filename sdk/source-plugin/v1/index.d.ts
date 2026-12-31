@@ -598,7 +598,8 @@ export interface SourceVideoCard {
   total_episodes: number;
   /** 可选：非数字最新集的完整显示名（如 `20261224`、`阿巴阿巴`），不含“更新至”前缀和“集”后缀；未完结卡片非空时由客户端按当前语言格式化为「更新至 {update_label}」。 */
   update_label?: string;
-  duration?: string;
+  /** 可选：封面右下角时长。传秒数（number）时客户端格式化为 `h:mm:ss` / `m:ss`；也可直接给现成时钟串或文案原样展示。0/留空则不显示角标。注意与分集/播放中以秒为单位的数字 duration 区分。 */
+  duration?: number | string;
   hot: number;
   like_count: number;
   collect_count: number;

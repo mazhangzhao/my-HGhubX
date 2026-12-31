@@ -2096,7 +2096,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
 
   const segmentedTabs = (
     <SegmentedControl
-      className={`${!isMobile ? "is-compact" : ""} shrink-0`.trim()}
+      className={`profile-library-tabs ${!isMobile ? "is-compact" : ""} shrink-0`.trim()}
       aria-label={tr("account.myLibrary")}
       activeIndex={tabIndex}
     >

@@ -30,8 +30,6 @@ import {
   IClock,
   IFilm,
   IFlame,
-  IGrid,
-  IList,
   ILayers,
   ISpark,
   IStar,
@@ -384,8 +382,6 @@ export default function CategoryNew({
 
   /* 第二行 tab 区下滑展开分类网格；一行三个，再滑上收起。 */
   const [gridExpanded, setGridExpanded] = useState(false);
-  /* 布局切换：grid=双列网格（瀑布流），list=单列列表。参考 index.html layout-btn。 */
-  const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
   const tabTouchStart = useRef<{ x: number; y: number } | null>(null);
   const onTabTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const t = e.touches[0];
@@ -532,21 +528,11 @@ export default function CategoryNew({
           </div>
           <Button
             className="ios-layout-toggle"
-            aria-label={
-              layoutMode === "grid"
-                ? tr("category.layoutList")
-                : tr("category.layoutGrid")
-            }
-            title={
-              layoutMode === "grid"
-                ? tr("category.layoutList")
-                : tr("category.layoutGrid")
-            }
-            onClick={() =>
-              setLayoutMode((m) => (m === "grid" ? "list" : "grid"))
-            }
+            aria-label={tr("category.allCategories")}
+            title={tr("category.allCategories")}
+            onClick={() => setGridExpanded(true)}
           >
-            {layoutMode === "grid" ? <IGrid size={18} /> : <IList size={18} />}
+            <ILayers size={18} />
           </Button>
           {gridExpanded && (
             <>
@@ -613,7 +599,6 @@ export default function CategoryNew({
                   filtering={filtering}
                   scopeKey={channelScope}
                   listSorts={listSorts}
-                  layoutMode={layoutMode}
                   onOpenPost={handleOpenPost}
                   onOpenVideo={(videoIds, index, title) =>
                     push({ kind: "feed", videoIds, index, title })

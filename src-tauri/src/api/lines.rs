@@ -53,7 +53,11 @@ pub async fn line_set(state: State<'_, Api>, url: String) -> Result<String, Stri
     let (sid, epoch, previous) = (crate::source::active_source_id(), crate::source::runtime::active_source_epoch(), base());
     let applied = apply_line_base(url, false, sid.clone(), epoch).await?;
     crate::net::refresh_client();
-    if previous != applied { state.session.rebase_or_clear(&sid, &applied, crate::session::rebase_trust); }
+    if previous != applied {
+        state.session.rebase_or_clear(&sid, &applied, crate::session::rebase_trust);
+        // 线路换了：清掉当前源绑定旧 origin 的浏览器会话预热态/缓存，避免旧线路会话残留。
+        crate::source::browser_fetch::clear_for_source(None, &sid);
+    }
     Ok(applied)
 }
 
@@ -67,6 +71,7 @@ pub async fn line_custom_set(state: State<'_, Api>, url: String) -> Result<Value
     // Custom lines never join the trusted rebase: even a trusted old origin
     // must not hand its token to a user-specified site.
     state.session.clear_source(&sid);
+    crate::source::browser_fetch::clear_for_source(None, &sid);
     Ok(json!({ "base": applied, "custom": crate::net::is_custom_line() }))
 }
 
@@ -141,7 +146,10 @@ async fn finish_auto_selection(state: &Api, selection: u64, sid: &str, epoch: u6
         Ok(next) => {
             crate::net::refresh_client();
             let switched = next != previous;
-            if switched { state.session.rebase_or_clear(sid, &next, crate::session::rebase_trust); }
+            if switched {
+                state.session.rebase_or_clear(sid, &next, crate::session::rebase_trust);
+                crate::source::browser_fetch::clear_for_source(None, sid);
+            }
             Ok((previous, switched, false))
         }
         Err(e) if e == "error.accountOrLineChanged" => Ok((previous, false, true)),
